@@ -17,4 +17,8 @@ public static class Policies
     // toggled public. Ten cards in a minute is a real session, so the public-post ceiling
     // of 5/min would refuse an honest member. Still per IP, still bounded.
     public const string RecapPost = "recap-post";
+
+    // Agent challenges: the pack's verify --submit. A member iterating with an agent submits a few
+    // times a minute at most; the per-pack cap (ChallengeService.MaxSubmissionsPerPack) bounds the rest.
+    public const string ChallengeSubmit = "challenge-submit";
 }

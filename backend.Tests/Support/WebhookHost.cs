@@ -79,6 +79,9 @@ public sealed class WebhookHost : IAsyncDisposable
         // «Итоги»: /itogi reads RECAP_SITE_URL from the same config a test passes.
         builder.Services.AddSingleton(Options.Create(TeamleadsBackend.Recaps.RecapOptions.FromConfiguration(builder.Configuration)));
         builder.Services.AddScoped<TeamleadsBackend.Recaps.RecapService>();
+        // Agent challenges: /challenge issues packs from whatever a test uploaded.
+        builder.Services.AddSingleton(TeamleadsBackend.Challenges.ChallengeOptions.FromConfiguration(builder.Configuration));
+        builder.Services.AddScoped<TeamleadsBackend.Challenges.ChallengeService>();
         builder.Services.AddSingleton(_ => TestHost.Archive("""{"scenarios":[],"quizzes":[],"questions":[]}"""));
 
         var app = builder.Build();

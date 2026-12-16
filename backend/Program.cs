@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using TeamleadsBackend.BotData;
 using TeamleadsBackend.Data;
 using TeamleadsBackend.Endpoints;
+using TeamleadsBackend.Challenges;
 using TeamleadsBackend.Recaps;
 using TeamleadsBackend.Search;
 using TeamleadsBackend.Security;
@@ -89,6 +90,11 @@ builder.Services.AddRateLimiter(o =>
             partitionKey: ClientFingerprint.ClientIp(http),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
+    o.AddPolicy(Policies.ChallengeSubmit, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ClientFingerprint.ClientIp(http),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
     o.AddPolicy("paste_post", http =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: ClientFingerprint.ClientIp(http),
@@ -169,6 +175,11 @@ builder.Services.AddHostedService<VoiceTranscriptionWorker>();
 builder.Services.AddSingleton(Options.Create(RecapOptions.FromConfiguration(builder.Configuration)));
 builder.Services.AddScoped<RecapService>();
 
+// ── Agent challenges ────────────────────────────────────────────────────────
+// CHALLENGE_PACK_URL (default https://teamleads.kz/challenges): where the built packs are served.
+builder.Services.AddSingleton(ChallengeOptions.FromConfiguration(builder.Configuration));
+builder.Services.AddScoped<ChallengeService>();
+
 // In Development the Hugo dev server (localhost:1313) calls us cross-origin.
 // In production nginx makes everything same-origin, so CORS is dev-only.
 const string DevCors = "dev-cors";
@@ -199,6 +210,7 @@ api.MapTelegramWebhook();
 api.MapPastes();
 api.MapSim();
 api.MapRecaps();
+api.MapChallenges();
 
 // Paste viewing pages at clean /p/{id} URLs.
 PasteEndpoints.MapPastePage(app);

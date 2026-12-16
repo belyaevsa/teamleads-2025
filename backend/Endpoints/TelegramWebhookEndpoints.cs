@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TeamleadsBackend.Data;
+using TeamleadsBackend.Challenges;
 using TeamleadsBackend.Recaps;
 using TeamleadsBackend.Search;
 using TeamleadsBackend.Security;
@@ -45,6 +46,8 @@ public static class TelegramWebhookEndpoints
 
         🎄 Итоги 2026: /itogi – ваш год в чате сообщества; /itogi off – убрать себя из итогов.
 
+        🧩 Челлендж для агентов: /challenge py или /challenge ts – PR, в котором спрятаны дефекты. Найдите их вместе со своим агентом.
+
         🎭 Анонимные вопросы: через меня можно задать вопрос в общий чат анонимно.
 
         Как работают анонимные вопросы:
@@ -69,6 +72,7 @@ public static class TelegramWebhookEndpoints
             SearchService search,
             VoicePasteService voice,
             RecapService recaps,
+            ChallengeService challenges,
             AppDbContext db,
             SettingsService settings,
             IChatSender chat,
@@ -119,7 +123,7 @@ public static class TelegramWebhookEndpoints
                 // the anonymity promise has to hold in the log file too.
                 if (update?.InlineQuery is { } inline) await HandleInlineQueryAsync(inline, search, tg, log, ct);
                 else if (update?.CallbackQuery is { } cb) await HandleCallbackAsync(cb, anon, chat, adminChat, log, ct);
-                else if (update?.Message is { } msg) await HandleMessageAsync(msg, anon, dilemmas, questions, search, voice, recaps, db, settings, chat, adminChat, cfg, log, ct);
+                else if (update?.Message is { } msg) await HandleMessageAsync(msg, anon, dilemmas, questions, search, voice, recaps, challenges, db, settings, chat, adminChat, cfg, log, ct);
                 else log.LogInformation("Update ignored: no message, callback or inline_query (edit, poll answer or reaction).");
             }
             catch (Exception ex)
@@ -153,7 +157,7 @@ public static class TelegramWebhookEndpoints
 
     private static async Task HandleMessageAsync(
         Message msg, AnonService anon, DilemmaService dilemmas, QuestionService questions, SearchService search,
-        VoicePasteService voice, RecapService recaps, AppDbContext db,
+        VoicePasteService voice, RecapService recaps, ChallengeService challenges, AppDbContext db,
         SettingsService settings, IChatSender chat,
         long adminChat, IConfiguration cfg, ILogger log, CancellationToken ct)
     {
@@ -258,6 +262,21 @@ public static class TelegramWebhookEndpoints
             // /itogi in a group: the personal link must not land where anyone could tap it, and
             // /itogi off must not run on a group message either. Point to the private chat with
             // one button (the deep link carries nothing personal) under the asker's message.
+            if (command is { } cc && (cc == "/challenge" || cc.StartsWith("/challenge@", StringComparison.Ordinal)))
+            {
+                log.LogInformation("{ChatType}: /challenge, sent the private-chat link.", msg.Chat.Type);
+                var goChallenge = JsonSerializer.Serialize(new
+                {
+                    inline_keyboard = new object[][]
+                    {
+                        [new { text = "Получить пакет", url = $"https://t.me/{BotUsername}?start=challenge" }],
+                    },
+                });
+                await chat.SendMessageAsync(new ChatMessage(msg.Chat.Id,
+                    "Пакет и токен личные, поэтому выдаю их в личке с ботом:", goChallenge,
+                    ReplyToMessageId: msg.MessageId), ct);
+                return;
+            }
             if (command is { } c && (c == "/itogi" || c.StartsWith("/itogi@", StringComparison.Ordinal)))
             {
                 log.LogInformation("{ChatType}: /itogi, sent the private-chat link.", msg.Chat.Type);
@@ -282,6 +301,12 @@ public static class TelegramWebhookEndpoints
 
         // The recap site's buttons are t.me/<bot>?start=itogi deep links, which arrive as
         // "/start itogi": answer them as /itogi, not with the help text.
+        if (text.Trim() == "/start challenge")
+        {
+            await HandleChallengeAsync(msg, "/challenge", challenges, chat, log, ct);
+            return;
+        }
+
         if (text.Trim() == "/start itogi")
         {
             await HandleItogiAsync(msg, "/itogi", recaps, chat, log, ct);
@@ -297,6 +322,12 @@ public static class TelegramWebhookEndpoints
 
         // Private chats only, like everything below the group check above: the reply holds a
         // personal link, and in a group anyone could tap it. In a group /itogi is ignored.
+        if (text.StartsWith("/challenge", StringComparison.Ordinal))
+        {
+            await HandleChallengeAsync(msg, text, challenges, chat, log, ct);
+            return;
+        }
+
         if (text.StartsWith("/itogi", StringComparison.Ordinal))
         {
             await HandleItogiAsync(msg, text, recaps, chat, log, ct);
@@ -421,6 +452,69 @@ public static class TelegramWebhookEndpoints
     }
 
     // ── «Итоги» ─────────────────────────────────────────────────────────────
+
+    // ── Agent challenges ──────────────────────────────────────────────────────────
+
+    // The challenge on offer. One at a time; the next one changes this slug.
+    private const string CurrentChallenge = "patch-01";
+
+    // `/challenge py|ts` – the member's pack link and a fresh token for verify --submit. Without a
+    // language it asks for one. Private chats only (a token is personal); the group gets a button.
+    // Never logs the user id or the token.
+    private static async Task HandleChallengeAsync(
+        Message msg, string text, ChallengeService challenges, IChatSender chat, ILogger log, CancellationToken ct)
+    {
+        if (msg.From is not { Id: > 0 } from)
+        {
+            log.LogInformation("/challenge without a sender, ignored.");
+            return;
+        }
+
+        var arg = text.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is [_, var a] ? a : null;
+        var lang = ChallengeService.ParseLang(arg);
+        if (lang is null)
+        {
+            await SayAsync(chat, msg.Chat.Id, """
+                🧩 «Патч, который выглядит отлично»: агент сделал аккуратный PR с зелеными тестами, но в нем спрятаны настоящие дефекты.
+                Найдите их вместе со своим агентом – Claude Code, Codex, Cursor или локальной моделью.
+
+                Выберите язык пакета:
+                /challenge py – Python
+                /challenge ts – TypeScript
+                """, ct: ct);
+            return;
+        }
+
+        var result = await challenges.AssignAsync(CurrentChallenge, from.Id, lang, ct);
+        if (result is null)
+        {
+            log.LogInformation("/challenge: no open challenge.");
+            await SayAsync(chat, msg.Chat.Id, "Сейчас открытого челленджа нет. Следите за анонсами в чате сообщества.", ct: ct);
+            return;
+        }
+
+        var mode = result.Mode == ChallengeModes.Official
+            ? "Это официальный раунд: засчитывается последняя отправка, результаты – после закрытия."
+            : "Это тренировочный раунд: после отправки сразу увидите, сколько дефектов найдено.";
+        var keyboard = JsonSerializer.Serialize(new
+        {
+            inline_keyboard = new object[][] { [new { text = "Скачать пакет", url = result.PackUrl }] },
+        });
+        log.LogInformation("/challenge: issued a {Lang} pack.", lang);
+        await chat.SendMessageAsync(new ChatMessage(msg.Chat.Id, $"""
+            🧩 Ваш пакет: {result.Lang}, вариант {result.Variant}.
+
+            1. Скачайте и распакуйте: {result.PackUrl}
+            2. Прочитайте CHALLENGE.md и ищите дефекты вместе с агентом.
+            3. Сохраните токен в файл .challenge-token в папке пакета:
+
+            {result.Token}
+
+            4. Отправьте находки: {(lang == "python" ? "python3 verify.py --submit" : "node verify.mjs --submit")}
+
+            {mode} Токен личный: новый /challenge выдает новый, старый перестает работать.
+            """, keyboard), ct);
+    }
 
     // The deep link target for /itogi asked in a group (t.me/<bot>?start=itogi).
     private const string BotUsername = "temlead_helper_bot";

@@ -20,6 +20,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<RecapOptOut> RecapOptOuts => Set<RecapOptOut>();
     public DbSet<RecapCard> RecapCards => Set<RecapCard>();
     public DbSet<RecapLinkToken> RecapLinkTokens => Set<RecapLinkToken>();
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+    public DbSet<ChallengeAssignment> ChallengeAssignments => Set<ChallengeAssignment>();
+    public DbSet<ChallengeSubmission> ChallengeSubmissions => Set<ChallengeSubmission>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -173,6 +176,35 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             e.HasKey(x => x.UserTgId);
             e.Property(x => x.UserTgId).ValueGeneratedNever();
+        });
+
+        b.Entity<Challenge>(e =>
+        {
+            e.HasKey(x => x.Slug);
+            e.Property(x => x.Slug).HasMaxLength(40).ValueGeneratedNever();
+            e.Property(x => x.Mode).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Keys).HasColumnType("jsonb").IsRequired();
+        });
+
+        b.Entity<ChallengeAssignment>(e =>
+        {
+            e.Property(x => x.Slug).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Lang).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Variant).HasMaxLength(16).IsRequired();
+            e.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            // One pack per member per challenge per language: /challenge reuses it.
+            e.HasIndex(x => new { x.Slug, x.UserTgId, x.Lang }).IsUnique();
+            // The submit endpoint looks up by this.
+            e.HasIndex(x => x.TokenHash).IsUnique();
+        });
+
+        b.Entity<ChallengeSubmission>(e =>
+        {
+            e.Property(x => x.Slug).HasMaxLength(40).IsRequired();
+            e.Property(x => x.Mode).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Findings).HasColumnType("jsonb").IsRequired();
+            e.HasIndex(x => x.AssignmentId);
+            e.HasIndex(x => new { x.Slug, x.UserTgId });
         });
 
         b.Entity<Setting>(e =>
