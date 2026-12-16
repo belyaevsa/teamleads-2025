@@ -34,7 +34,7 @@
   fetch("/api/challenge/" + box.dataset.slug + "/results").then(function (r) { return r.ok ? r.json() : null; }).then(function (r) {
     box.textContent = "";
     if (!r) {
-      box.appendChild(el("p", "Результаты появятся после закрытия официального раунда – здесь и в чате сообщества."));
+      box.appendChild(el("p", "Это тренировочный раунд: свой результат каждый видит сразу после отправки и в Падаване (/challenge me). Таблицы мест у тренировочного раунда нет – она будет у официальных раундов."));
       box.appendChild(el("p", "По умолчанию участники анонимны: их считают, но не называют. Чтобы ваше имя было в таблице, напишите Падавану /challenge name Ваше имя."));
       return;
     }
