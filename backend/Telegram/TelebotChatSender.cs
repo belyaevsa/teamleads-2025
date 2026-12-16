@@ -30,7 +30,7 @@ public sealed class TelebotChatSender(ITelegramClient client) : IChatSender
                     message.ChatId, message.Text,
                     LinkPreviewOptions: PreviewOptions(message.DisablePreview),
                     ReplyParameters: ReplyTo(message.ReplyToMessageId),
-                    ReplyMarkup: Markup(message.ReplyMarkupJson)),
+                    ReplyMarkup: RawMarkup.Of(message.ReplyMarkupJson)),
                 ct);
             return SendOutcome.Delivered(sent.MessageId);
         }, SendFailed, ct);
@@ -141,8 +141,24 @@ public sealed class TelebotChatSender(ITelegramClient client) : IChatSender
             ? SendOutcome.Migrated(newChatId, message)
             : SendOutcome.Failed(message);
 
+    // editMessageText takes the package's own InlineKeyboardMarkup and nothing else, so an
+    // edit's keyboard still round-trips through it – which keeps text, url and callback_data
+    // and drops any other button kind. Every keyboard this bot edits is callback buttons.
     private static InlineKeyboardMarkup? Markup(string? json) =>
         json is null ? null : JsonSerializer.Deserialize<InlineKeyboardMarkup>(json);
+
+    // sendMessage takes the IReplyMarkup interface, and that is the way past the package's
+    // button model. Telebot 0.0.75's InlineKeyboardButton knows text, url and callback_data
+    // only, so a web_app button (/itogi's «Открыть мой 2026») deserialized into it came out
+    // as a bare text button, which Telegram refuses in an inline keyboard. The port already
+    // carries the keyboard as JSON – see ChatMessage – so it goes on the wire as written,
+    // whatever button kinds it holds. Pinned by ChatSenderContractTests for both adapters.
+    private sealed class RawMarkup(string json) : IReplyMarkup
+    {
+        public static RawMarkup? Of(string? json) => json is null ? null : new RawMarkup(json);
+
+        public string ToJson() => json;
+    }
 
     // AllowSendingWithoutReply is not optional politeness: the message being replied to may
     // already be deleted, and without it Telegram refuses the send outright – a lost reply

@@ -76,6 +76,9 @@ public sealed class WebhookHost : IAsyncDisposable
         builder.Services.AddSingleton(Options.Create(host.OpenRouter));
         builder.Services.AddSingleton<TeamleadsBackend.Transcription.VoiceQueueSignal>();
         builder.Services.AddScoped<TeamleadsBackend.Transcription.VoicePasteService>();
+        // «Итоги»: /itogi reads RECAP_SITE_URL from the same config a test passes.
+        builder.Services.AddSingleton(Options.Create(TeamleadsBackend.Recaps.RecapOptions.FromConfiguration(builder.Configuration)));
+        builder.Services.AddScoped<TeamleadsBackend.Recaps.RecapService>();
         builder.Services.AddSingleton(_ => TestHost.Archive("""{"scenarios":[],"quizzes":[],"questions":[]}"""));
 
         var app = builder.Build();

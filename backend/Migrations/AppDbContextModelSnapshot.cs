@@ -300,6 +300,126 @@ namespace TeamleadsBackend.Migrations
                     b.ToTable("Pastes");
                 });
 
+            modelBuilder.Entity("TeamleadsBackend.Data.Recap", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("PublicCards")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
+
+                    b.Property<string>("ShareId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserTgId")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShareId")
+                        .IsUnique();
+
+                    b.HasIndex("Year", "UserTgId")
+                        .IsUnique();
+
+                    b.ToTable("Recaps");
+                });
+
+            modelBuilder.Entity("TeamleadsBackend.Data.RecapCard", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<long>("RecapId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecapId", "Type")
+                        .IsUnique();
+
+                    b.ToTable("RecapCards");
+                });
+
+            modelBuilder.Entity("TeamleadsBackend.Data.RecapCommunity", b =>
+                {
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("RecapCommunities");
+                });
+
+            modelBuilder.Entity("TeamleadsBackend.Data.RecapLinkToken", b =>
+                {
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserTgId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("TokenHash");
+
+                    b.HasIndex("UserTgId");
+
+                    b.ToTable("RecapLinkTokens");
+                });
+
+            modelBuilder.Entity("TeamleadsBackend.Data.RecapOptOut", b =>
+                {
+                    b.Property<long>("UserTgId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserTgId");
+
+                    b.ToTable("RecapOptOuts");
+                });
+
             modelBuilder.Entity("TeamleadsBackend.Data.Setting", b =>
                 {
                     b.Property<string>("Key")
@@ -483,6 +603,22 @@ namespace TeamleadsBackend.Migrations
                     b.HasIndex("Status", "NextAttemptAt");
 
                     b.ToTable("VoiceTranscriptions");
+                });
+
+            modelBuilder.Entity("TeamleadsBackend.Data.RecapCard", b =>
+                {
+                    b.HasOne("TeamleadsBackend.Data.Recap", "Recap")
+                        .WithMany("Cards")
+                        .HasForeignKey("RecapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recap");
+                });
+
+            modelBuilder.Entity("TeamleadsBackend.Data.Recap", b =>
+                {
+                    b.Navigation("Cards");
                 });
 #pragma warning restore 612, 618
         }

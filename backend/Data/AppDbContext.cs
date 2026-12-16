@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace TeamleadsBackend.Data;
 
@@ -13,6 +15,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<OutboxMessage> Outbox => Set<OutboxMessage>();
     public DbSet<SimAnswer> SimAnswers => Set<SimAnswer>();
     public DbSet<VoiceTranscription> VoiceTranscriptions => Set<VoiceTranscription>();
+    public DbSet<Recap> Recaps => Set<Recap>();
+    public DbSet<RecapCommunity> RecapCommunities => Set<RecapCommunity>();
+    public DbSet<RecapOptOut> RecapOptOuts => Set<RecapOptOut>();
+    public DbSet<RecapCard> RecapCards => Set<RecapCard>();
+    public DbSet<RecapLinkToken> RecapLinkTokens => Set<RecapLinkToken>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -111,6 +118,61 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => x.FileUniqueId).IsUnique();
             // The worker's only query: pending jobs that are due.
             e.HasIndex(x => new { x.Status, x.NextAttemptAt });
+        });
+
+        b.Entity<Recap>(e =>
+        {
+            e.Property(x => x.Payload).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.ShareId).HasMaxLength(10).IsRequired();
+            // A short list of card ids. Stored as a jsonb array, so the column reads the way
+            // the API speaks; the comparer is what lets EF notice an in-place change.
+            e.Property(x => x.PublicCards)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>(),
+                    new ValueComparer<List<string>>(
+                        (a, c) => a!.SequenceEqual(c!),
+                        v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                        v => v.ToList()))
+                .HasDefaultValueSql("'[]'::jsonb")
+                .IsRequired();
+            // One recap per member per year: the upload upserts on this.
+            e.HasIndex(x => new { x.Year, x.UserTgId }).IsUnique();
+            // /api/recap/shared/{shareId} and /api/recap/r/{shareId} look up by this.
+            e.HasIndex(x => x.ShareId).IsUnique();
+        });
+
+        b.Entity<RecapCard>(e =>
+        {
+            // The id is the key: global uniqueness is the database's job, not the generator's.
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasMaxLength(12).ValueGeneratedNever();
+            e.Property(x => x.Type).HasMaxLength(16).IsRequired();
+            e.HasOne(x => x.Recap).WithMany(r => r.Cards).HasForeignKey(x => x.RecapId).OnDelete(DeleteBehavior.Cascade);
+            // One id per card type per recap.
+            e.HasIndex(x => new { x.RecapId, x.Type }).IsUnique();
+        });
+
+        b.Entity<RecapLinkToken>(e =>
+        {
+            e.HasKey(x => x.TokenHash);
+            e.Property(x => x.TokenHash).HasMaxLength(64).ValueGeneratedNever();
+            // `/itogi off` deletes a member's tokens by this.
+            e.HasIndex(x => x.UserTgId);
+        });
+
+        b.Entity<RecapCommunity>(e =>
+        {
+            e.HasKey(x => x.Year);
+            e.Property(x => x.Year).ValueGeneratedNever();
+            e.Property(x => x.Payload).HasColumnType("jsonb").IsRequired();
+        });
+
+        b.Entity<RecapOptOut>(e =>
+        {
+            e.HasKey(x => x.UserTgId);
+            e.Property(x => x.UserTgId).ValueGeneratedNever();
         });
 
         b.Entity<Setting>(e =>

@@ -184,6 +184,27 @@ public abstract class ChatSenderContractTests
         Assert.Equal("anon:pub:A7F3K2", button.GetProperty("callback_data").GetString());
     }
 
+    // Every button kind the port's JSON can hold has to reach the wire as written. A client
+    // whose own button type lacks a kind – Telebot 0.0.75 has no web_app – would otherwise
+    // drop the field and send a bare text button, which Telegram refuses in an inline
+    // keyboard: /itogi would answer with nothing at all.
+    [Fact]
+    public async Task A_web_app_button_reaches_the_wire_intact()
+    {
+        using var host = new TestHost();
+        const string keyboard = """
+            {"inline_keyboard":[[{"text":"Открыть мой 2026","web_app":{"url":"https://2026.teamleads.kz/me/"}}],[{"text":"Открыть в браузере","url":"https://2026.teamleads.kz/me/#t=abc.def"}]]}
+            """;
+
+        await CreateSender(host).SendMessageAsync(Message(markupJson: keyboard), CancellationToken.None);
+
+        var rows = SentReplyMarkup(host)!.Value.GetProperty("inline_keyboard");
+        Assert.Equal("https://2026.teamleads.kz/me/",
+            rows[0][0].GetProperty("web_app").GetProperty("url").GetString());
+        Assert.Equal("https://2026.teamleads.kz/me/#t=abc.def", rows[1][0].GetProperty("url").GetString());
+        Assert.False(rows[0][0].TryGetProperty("callback_data", out _));
+    }
+
     [Fact]
     public async Task No_keyboard_means_none_is_sent()
     {

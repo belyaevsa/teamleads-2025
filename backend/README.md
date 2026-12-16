@@ -22,12 +22,13 @@ and **submissions** persisted to pgsql with admin-only moderation lists.
 backend/
   Program.cs              host, logging standard, middleware, /api group, startup migration
   appsettings*.json       log levels; empty ConnectionStrings:Default (supplied via env)
-  Data/                   AppDbContext, Feedback / Submission / AnonRequest / BotPost / Setting, factory
-  Endpoints/              Health / Feedback / Submission / Anon / Settings / Telegram webhook, validation
+  Data/                   AppDbContext, Feedback / Submission / AnonRequest / BotPost / Setting / Recap, factory
+  Endpoints/              Health / Feedback / Submission / Anon / Settings / Recap / Telegram webhook, validation
   Telegram/               IChatSender port + two adapters, AnonService, DilemmaService, BotScheduler
   BotData/                archive feed client (/bot-data.json) + Telegram poll-text limits
   Settings/               runtime settings: closed catalog + 5-minute cached service
   Transcription/          /paste on a voice: OpenRouter client, intake checks, job worker
+  Recaps/                 «Итоги»: upload/read/share store, initData + random-link-token auth, card mapping and ids, OG page
   Security/               ApiKey filter, ClientFingerprint (IP from X-Forwarded-For + salted hash)
   Migrations/             EF Core migrations (committed)
   Dockerfile, run.sh, set-webhook.sh, backend.env.example
@@ -48,6 +49,9 @@ backend.Tests/            xUnit suite (sibling project, not shipped in the image
   TelegramWebhookTests    every call the webhook makes, driven by a real update over HTTP
   VoicePasteWebhookTests  /paste on a voice: gates, limits, dedupe, the queued job
   VoiceTranscriberTests   the worker: download → speech to text → markdown → paste → link
+  RecapAuthTests          Mini App initData (valid, tampered, expired); link tokens are random bytes, stored hashed
+  RecapEndpointsTests     upload upsert, /me, link tokens, card ids, sharing, shared + card views, OG page (Support/RecapHost)
+  RecapWebhookTests       /itogi, /itogi off|on in a DM; silence in groups
   Support/StubOpenRouter  fake OpenRouter socket – captures the multipart and chat requests
 
 compose.yaml              local dev stack (repo root) – db + api + hugo + stub Bot API
@@ -217,6 +221,13 @@ break that only appears in a real build – minification is its own rendering pa
 | POST   | `/api/tg/webhook/{secret}` | secret³ | Telegram updates: DM submissions + admin moderation buttons |
 | POST   | `/api/sim/answer`    | public⁴     | `{ scenarioId, option, client? }` → 204 – first pick in the shell simulator |
 | GET    | `/api/sim/stats`     | public      | real answer counts per scenario: `site` (sim picks) and `chat` (last poll tally) |
+| PUT    | `/api/admin/recaps/{year}` | `X-Api-Key` | whole `recaps.json` → upsert per member (keeps share ids, card ids and public cards, skips opt-outs, deletes absent members) |
+| DELETE | `/api/admin/recaps/{year}` | `X-Api-Key` | purge a year's payloads and card ids, and every link token (end of January) |
+| POST   | `/api/recap/me`      | initData/token⁵ | `{ initData }` or `{ token }` → `{ year, community, recap, cards: [{ type, id, public }], shareId }`; `recap: null`, `cards: []` for a reader |
+| PUT    | `/api/recap/me/share`| initData/token⁵ | `{ initData\|token, publicCards: [types] }` → same shape as `/me` |
+| GET    | `/api/recap/shared/{shareId}` | public | only the cards the owner made public; never a telegram id |
+| GET    | `/api/recap/card/{cardId}` | public | `{ year, type, firstName, archetype, data }` for one public card; the same 404 for private and unknown |
+| GET    | `/api/recap/r/{id}` | public | link-preview HTML (OG tags); a share id redirects to `RECAP_SITE_URL/r/#id`, a card id to `RECAP_SITE_URL/r/#c=id` |
 | GET    | `/api/settings`      | `X-Api-Key` | runtime tunables with their effective value and source |
 | PUT    | `/api/settings/{key}`| `X-Api-Key` | change one (validated against the catalog) |
 
@@ -237,6 +248,20 @@ It accepts only scenario ids and option positions that exist in the live feed, a
 browser once per scenario: `client` is a random id the shell keeps in localStorage, stored
 salted and hashed. Counts are tied to a hash of the option labels, so rewording a
 scenario's options starts its count over. See `Sim/SimVotes.cs`.
+
+⁵ Telegram Mini App `initData` (HMAC with a key derived from `TG_BOT_TOKEN`, max 24 h old) or
+the 30-day link token `/itogi` puts in its «Открыть в браузере» button: 32 random bytes,
+base64url, with nothing inside – the server keeps only its SHA-256 in `RecapLinkTokens`
+(user id, expiry), and each `/itogi` issues a fresh one. Limited to 30/min/IP: a member
+toggles up to ten cards in one session. `/itogi off` deletes the member's recap, card ids
+and link tokens, and drops them from other people's «Твои люди» at read time; `/itogi on`
+lets the next upload bring them back.
+
+Every id that leaves the server is random (`RandomNumberGenerator`) and carries no telegram
+id, count or archetype: the share id (10 chars) names "all my public cards", each card id
+(12 chars, `RecapCards` table, primary key = global uniqueness) names one card. Every
+shareable card type gets an id on first upload and keeps it on re-upload; «Твои люди» has
+none – it can never be shared.
 
 ## Anonymous requests
 

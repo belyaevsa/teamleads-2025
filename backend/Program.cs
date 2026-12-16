@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using TeamleadsBackend.BotData;
 using TeamleadsBackend.Data;
 using TeamleadsBackend.Endpoints;
+using TeamleadsBackend.Recaps;
 using TeamleadsBackend.Search;
 using TeamleadsBackend.Security;
 using TeamleadsBackend.Settings;
@@ -83,6 +84,11 @@ builder.Services.AddRateLimiter(o =>
             partitionKey: ClientFingerprint.ClientIp(http),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
+    o.AddPolicy(Policies.RecapPost, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ClientFingerprint.ClientIp(http),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
     o.AddPolicy("paste_post", http =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: ClientFingerprint.ClientIp(http),
@@ -157,6 +163,12 @@ builder.Services.AddScoped<VoicePasteService>();
 builder.Services.AddScoped<VoiceTranscriber>();
 builder.Services.AddHostedService<VoiceTranscriptionWorker>();
 
+// ── «Итоги» (personal year recaps) ──────────────────────────────────────────
+// RECAP_SITE_URL (default https://2026.teamleads.kz). The desktop link /itogi hands out is
+// a random token stored hashed in RecapLinkTokens, so no signing key is configured.
+builder.Services.AddSingleton(Options.Create(RecapOptions.FromConfiguration(builder.Configuration)));
+builder.Services.AddScoped<RecapService>();
+
 // In Development the Hugo dev server (localhost:1313) calls us cross-origin.
 // In production nginx makes everything same-origin, so CORS is dev-only.
 const string DevCors = "dev-cors";
@@ -186,6 +198,7 @@ api.MapSettings();
 api.MapTelegramWebhook();
 api.MapPastes();
 api.MapSim();
+api.MapRecaps();
 
 // Paste viewing pages at clean /p/{id} URLs.
 PasteEndpoints.MapPastePage(app);

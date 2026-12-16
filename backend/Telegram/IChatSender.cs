@@ -60,6 +60,11 @@ public readonly record struct FileOutcome(bool Ok, byte[]? Content, string? Erro
 // deserialize into whatever shape its client wants, and keeps a vendor keyboard type
 // out of both the queue and the port.
 //
+// It is also the whole keyboard model: any button kind the Bot API has – callback_data, url,
+// web_app – is expressible, and an adapter must put it on the wire as given. A client whose
+// own button type cannot hold a kind (Telebot 0.0.75 has no web_app) passes the JSON through
+// instead of round-tripping it; see TelebotChatSender.RawMarkup.
+//
 // DisablePreview is explicit, not assumed. A moderation card is mostly links, and with
 // previews on it renders as a wall of cards instead of one message. Any adapter that
 // cannot honour this is changing behaviour, and the contract test says so out loud.

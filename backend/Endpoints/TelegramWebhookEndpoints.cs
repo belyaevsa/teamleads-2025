@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using TeamleadsBackend.Data;
+using TeamleadsBackend.Recaps;
 using TeamleadsBackend.Search;
 using TeamleadsBackend.Security;
 using TeamleadsBackend.Settings;
@@ -42,6 +43,8 @@ public static class TelegramWebhookEndpoints
            • работает в чате сообщества, а в личке – для его участников; голосовые до 15 минут;
            • звук уходит на распознавание в OpenRouter и не сохраняется, хранится только текст с именем автора голосового.
 
+        🎄 Итоги 2026: /itogi – ваш год в чате сообщества; /itogi off – убрать себя из итогов.
+
         🎭 Анонимные вопросы: через меня можно задать вопрос в общий чат анонимно.
 
         Как работают анонимные вопросы:
@@ -65,6 +68,7 @@ public static class TelegramWebhookEndpoints
             QuestionService questions,
             SearchService search,
             VoicePasteService voice,
+            RecapService recaps,
             AppDbContext db,
             SettingsService settings,
             IChatSender chat,
@@ -115,7 +119,7 @@ public static class TelegramWebhookEndpoints
                 // the anonymity promise has to hold in the log file too.
                 if (update?.InlineQuery is { } inline) await HandleInlineQueryAsync(inline, search, tg, log, ct);
                 else if (update?.CallbackQuery is { } cb) await HandleCallbackAsync(cb, anon, chat, adminChat, log, ct);
-                else if (update?.Message is { } msg) await HandleMessageAsync(msg, anon, dilemmas, questions, search, voice, db, settings, chat, adminChat, cfg, log, ct);
+                else if (update?.Message is { } msg) await HandleMessageAsync(msg, anon, dilemmas, questions, search, voice, recaps, db, settings, chat, adminChat, cfg, log, ct);
                 else log.LogInformation("Update ignored: no message, callback or inline_query (edit, poll answer or reaction).");
             }
             catch (Exception ex)
@@ -149,7 +153,7 @@ public static class TelegramWebhookEndpoints
 
     private static async Task HandleMessageAsync(
         Message msg, AnonService anon, DilemmaService dilemmas, QuestionService questions, SearchService search,
-        VoicePasteService voice, AppDbContext db,
+        VoicePasteService voice, RecapService recaps, AppDbContext db,
         SettingsService settings, IChatSender chat,
         long adminChat, IConfiguration cfg, ILogger log, CancellationToken ct)
     {
@@ -251,6 +255,24 @@ public static class TelegramWebhookEndpoints
         // from seeing community chat messages anyway).
         if (!string.Equals(msg.Chat.Type, "private", StringComparison.Ordinal))
         {
+            // /itogi in a group: the personal link must not land where anyone could tap it, and
+            // /itogi off must not run on a group message either. Point to the private chat with
+            // one button (the deep link carries nothing personal) under the asker's message.
+            if (command is { } c && (c == "/itogi" || c.StartsWith("/itogi@", StringComparison.Ordinal)))
+            {
+                log.LogInformation("{ChatType}: /itogi, sent the private-chat link.", msg.Chat.Type);
+                var go = JsonSerializer.Serialize(new
+                {
+                    inline_keyboard = new object[][]
+                    {
+                        [new { text = "Открыть мои итоги", url = $"https://t.me/{BotUsername}?start=itogi" }],
+                    },
+                });
+                await chat.SendMessageAsync(new ChatMessage(msg.Chat.Id,
+                    "Итоги личные, поэтому открываются в личке с ботом:", go,
+                    ReplyToMessageId: msg.MessageId), ct);
+                return;
+            }
             // The bot is an admin in the community chat, so Telegram hands it every
             // message there. This is the only view of how much traffic the bot sits in,
             // next to how often it is actually used – worth a line each.
@@ -258,10 +280,26 @@ public static class TelegramWebhookEndpoints
             return;
         }
 
+        // The recap site's buttons are t.me/<bot>?start=itogi deep links, which arrive as
+        // "/start itogi": answer them as /itogi, not with the help text.
+        if (text.Trim() == "/start itogi")
+        {
+            await HandleItogiAsync(msg, "/itogi", recaps, chat, log, ct);
+            return;
+        }
+
         if (text.StartsWith("/start", StringComparison.Ordinal) || text.StartsWith("/help", StringComparison.Ordinal))
         {
             log.LogInformation("DM {Command}: sent the help text.", command);
             await SayAsync(chat, msg.Chat.Id, StartText, ct: ct);
+            return;
+        }
+
+        // Private chats only, like everything below the group check above: the reply holds a
+        // personal link, and in a group anyone could tap it. In a group /itogi is ignored.
+        if (text.StartsWith("/itogi", StringComparison.Ordinal))
+        {
+            await HandleItogiAsync(msg, text, recaps, chat, log, ct);
             return;
         }
 
@@ -380,6 +418,70 @@ public static class TelegramWebhookEndpoints
             row is null
                 ? "Запрос с таким номером не найден. Проверьте номер."
                 : $"Запрос {row.PublicId}: {AnonService.StatusRu(row.Status)}.", ct: ct);
+    }
+
+    // ── «Итоги» ─────────────────────────────────────────────────────────────
+
+    // The deep link target for /itogi asked in a group (t.me/<bot>?start=itogi).
+    private const string BotUsername = "temlead_helper_bot";
+
+    private const string ItogiText = """
+        🎄 Итоги 2026: ваш год в чате «Тимлид не кодит».
+        Собраны только из открытого чата сообщества, а темы по вашим сообщениям кратко пересказала языковая модель.
+        /itogi off – убрать вас с карточек других участников и удалить ваши итоги.
+        """;
+
+    // `/itogi` – two buttons into the recap site: the Mini App (Telegram signs who you are)
+    // and a browser link carrying a fresh random 30-day token, for a desktop. The token holds
+    // no user id; only its hash is stored. `/itogi off|on` – the
+    // opt-out. Never logs the user id: an opt-out list in a log file is a membership list.
+    private static async Task HandleItogiAsync(
+        Message msg, string text, RecapService recaps, IChatSender chat, ILogger log, CancellationToken ct)
+    {
+        if (msg.From is not { Id: > 0 } from)
+        {
+            log.LogInformation("/itogi without a sender, ignored.");
+            return;
+        }
+
+        var arg = text.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is [_, var a]
+            ? a.ToLowerInvariant()
+            : "";
+
+        if (arg == "off")
+        {
+            var deleted = await recaps.OptOutAsync(from.Id, ct);
+            log.LogInformation("/itogi off: opted out, {Deleted} recap rows deleted.", deleted);
+            await SayAsync(chat, msg.Chat.Id, """
+                Готово. Ваши итоги удалены, а на карточках других участников вас больше не будет.
+                Передумаете – /itogi on.
+                """, ct: ct);
+            return;
+        }
+
+        if (arg == "on")
+        {
+            var withdrawn = await recaps.OptInAsync(from.Id, ct);
+            log.LogInformation("/itogi on: {Result}.", withdrawn ? "opt-out withdrawn" : "was not opted out");
+            await SayAsync(chat, msg.Chat.Id, """
+                Готово, вы снова в итогах. Ваши карточки вернутся со следующим пересчетом данных.
+                """, ct: ct);
+            return;
+        }
+
+        var site = recaps.Options.SiteUrl;
+        var token = await recaps.IssueLinkTokenAsync(from.Id, ct);
+        var keyboard = JsonSerializer.Serialize(new
+        {
+            inline_keyboard = new object[][]
+            {
+                [new { text = "Открыть мой 2026", web_app = new { url = $"{site}/me/" } }],
+                [new { text = "Открыть в браузере", url = $"{site}/me/#t={token}" }],
+            },
+        });
+
+        log.LogInformation("/itogi: sent the recap buttons.");
+        await chat.SendMessageAsync(new ChatMessage(msg.Chat.Id, ItogiText, keyboard), ct);
     }
 
     // ── callbacks ───────────────────────────────────────────────────────────
