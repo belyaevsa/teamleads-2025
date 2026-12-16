@@ -44,11 +44,12 @@ public sealed class ChallengeService(AppDbContext db, ChallengeOptions options, 
 
     // ── the key upload ───────────────────────────────────────────────────────────
 
-    public async Task<(int Variants, string Mode)> UploadAsync(string slug, string mode, JsonObject keys, CancellationToken ct)
+    public async Task<(int Variants, string Mode)> UploadAsync(string slug, string mode, JsonObject keys, CancellationToken ct, bool? publishResults = null)
     {
         var row = await db.Challenges.FirstOrDefaultAsync(c => c.Slug == slug, ct);
         if (row is null) db.Challenges.Add(row = new Challenge { Slug = slug });
         row.Mode = mode;
+        if (publishResults is { } publish) row.ResultsPublished = publish;
         row.Keys = keys.ToJsonString();
         row.UpdatedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(ct);
@@ -134,6 +135,99 @@ public sealed class ChallengeService(AppDbContext db, ChallengeOptions options, 
         return candidates[RandomNumberGenerator.GetInt32(candidates.Count)];
     }
 
+    // ── names, «мой статус» and the published results ─────────────────────────────
+
+    public const int MaxNameLength = 40;
+
+    // `/challenge name <имя>` – null or empty makes the member anonymous again. Returns the stored name.
+    public async Task<string?> SetNameAsync(long userId, string? name, CancellationToken ct)
+    {
+        var clean = string.Join(' ', (name ?? "").Split(default(char[]), StringSplitOptions.RemoveEmptyEntries));
+        clean = new string(clean.Where(c => !char.IsControl(c) && c is not '<' and not '>').ToArray());
+        if (clean.Length > MaxNameLength) clean = clean[..MaxNameLength].TrimEnd();
+        var row = await db.ChallengeProfiles.FirstOrDefaultAsync(p => p.UserTgId == userId, ct);
+        if (row is null) db.ChallengeProfiles.Add(row = new ChallengeProfile { UserTgId = userId });
+        row.DisplayName = clean.Length == 0 ? null : clean;
+        row.UpdatedAt = DateTimeOffset.UtcNow;
+        await db.SaveChangesAsync(ct);
+        return row.DisplayName;
+    }
+
+    public sealed record MyPack(string Lang, string Variant, int Submissions, ChallengeScore? Best, string? LastMode);
+    public sealed record MyStatus(string Mode, string? DisplayName, IReadOnlyList<MyPack> Packs);
+
+    // `/challenge me`: the member's own packs and results. Practice shows the best score; an official
+    // submission shows only that it was accepted.
+    public async Task<MyStatus?> MeAsync(string slug, long userId, CancellationToken ct)
+    {
+        var challenge = await db.Challenges.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == slug, ct);
+        if (challenge is null) return null;
+        var name = await db.ChallengeProfiles.AsNoTracking().Where(p => p.UserTgId == userId).Select(p => p.DisplayName).FirstOrDefaultAsync(ct);
+        var packs = await db.ChallengeAssignments.AsNoTracking().Where(a => a.Slug == slug && a.UserTgId == userId).ToListAsync(ct);
+        var result = new List<MyPack>();
+        foreach (var a in packs.OrderBy(p => p.Lang, StringComparer.Ordinal))
+        {
+            var subs = await db.ChallengeSubmissions.AsNoTracking().Where(s => s.AssignmentId == a.Id).ToListAsync(ct);
+            var best = subs.Where(s => s.Mode == ChallengeModes.Practice)
+                .OrderByDescending(s => s.Found).ThenBy(s => s.FalsePositives).FirstOrDefault();
+            result.Add(new MyPack(a.Lang, a.Variant, subs.Count,
+                best is null ? null : new ChallengeScore(best.Found, best.Total, best.FalsePositives, 0),
+                subs.OrderByDescending(s => s.CreatedAt).FirstOrDefault()?.Mode));
+        }
+        return new MyStatus(challenge.Mode, name, result);
+    }
+
+    public sealed record ResultRow(int Place, string? Name, int Found, int Total, int FalsePositives);
+    public sealed record DefectShare(string Id, string Title, int FoundBy, int Had);
+    public sealed record ChallengeResults(string Slug, int Participants, IReadOnlyList<ResultRow> Named, int Anonymous, IReadOnlyList<DefectShare> Defects);
+
+    // The official ranking, once published: each member's last official submission (across languages,
+    // their best), sorted by found, then fewer false positives; equal scores share a place. Only names
+    // members chose are shown; everyone else is counted. Per defect: how many of those who had it found it.
+    public async Task<ChallengeResults?> ResultsAsync(string slug, CancellationToken ct)
+    {
+        var challenge = await db.Challenges.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == slug, ct);
+        if (challenge is null || !challenge.ResultsPublished) return null;
+        var subs = await db.ChallengeSubmissions.AsNoTracking()
+            .Where(s => s.Slug == slug && s.Mode == ChallengeModes.Official).ToListAsync(ct);
+        var assignments = await db.ChallengeAssignments.AsNoTracking().Where(a => a.Slug == slug)
+            .ToDictionaryAsync(a => a.Id, ct);
+        // last official submission per pack, then the best pack per member
+        var perMember = subs.GroupBy(s => s.AssignmentId)
+            .Select(g => g.OrderByDescending(s => s.CreatedAt).First())
+            .GroupBy(s => s.UserTgId)
+            .Select(g => g.OrderByDescending(s => s.Found).ThenBy(s => s.FalsePositives).First())
+            .ToList();
+        var names = await db.ChallengeProfiles.AsNoTracking().Where(p => p.DisplayName != null)
+            .ToDictionaryAsync(p => p.UserTgId, p => p.DisplayName!, ct);
+
+        var ordered = perMember
+            .OrderByDescending(s => s.Found).ThenBy(s => s.FalsePositives)
+            .ThenBy(s => names.TryGetValue(s.UserTgId, out var n) ? n : "", StringComparer.Ordinal)
+            .ToList();
+        var rows = new List<ResultRow>();
+        int place = 0, index = 0;
+        (int, int)? previous = null;
+        foreach (var s in ordered)
+        {
+            index++;
+            if (previous != (s.Found, s.FalsePositives)) place = index;
+            previous = (s.Found, s.FalsePositives);
+            if (names.TryGetValue(s.UserTgId, out var name)) rows.Add(new ResultRow(place, name, s.Found, s.Total, s.FalsePositives));
+        }
+
+        var keys = JsonNode.Parse(challenge.Keys);
+        var defects = new List<DefectShare>();
+        foreach (var (id, info) in keys?["defects"] as JsonObject ?? [])
+        {
+            var had = perMember.Where(s => assignments.TryGetValue(s.AssignmentId, out var a)
+                && (keys?["variants"]?[a.Variant]?["defects"] as JsonArray)?.Any(d => d?.GetValue<string>() == id) == true).ToList();
+            if (had.Count == 0) continue;
+            defects.Add(new DefectShare(id, info?["title_ru"]?.GetValue<string>() ?? id, had.Count(s => s.FoundDefects.Contains(id)), had.Count));
+        }
+        return new ChallengeResults(slug, perMember.Count, rows, perMember.Count - rows.Count, defects);
+    }
+
     // ── the live counter ─────────────────────────────────────────────────────────
 
     public sealed record ChallengeStats(string Mode, int Participants, int Packs, int Submissions, int? Cleared);
@@ -190,7 +284,7 @@ public sealed class ChallengeService(AppDbContext db, ChallengeOptions options, 
             return new(SubmitStatus.TooMany, $"Лимит {MaxSubmissionsPerPack} отправок на пакет исчерпан.");
 
         var key = KeyFor(challenge.Keys, assignment.Variant, assignment.Lang);
-        var score = ChallengeScoring.Score(findings, key);
+        var (score, foundIds) = ChallengeScoring.ScoreWithIds(findings, key);
         db.ChallengeSubmissions.Add(new ChallengeSubmission
         {
             AssignmentId = assignment.Id,
@@ -201,6 +295,7 @@ public sealed class ChallengeService(AppDbContext db, ChallengeOptions options, 
             Found = score.Found,
             Total = score.Total,
             FalsePositives = score.FalsePositives,
+            FoundDefects = foundIds,
             CreatedAt = DateTimeOffset.UtcNow,
         });
         await db.SaveChangesAsync(ct);

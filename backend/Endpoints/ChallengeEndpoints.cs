@@ -16,7 +16,8 @@ namespace TeamleadsBackend.Endpoints;
 // The pack's verify script is the client of the second one: it sends findings.json and nothing else.
 public static class ChallengeEndpoints
 {
-    public sealed record UploadInput(string? Mode, JsonObject? Keys);
+    public sealed record UploadInput(string? Mode, JsonObject? Keys,
+        [property: JsonPropertyName("publish_results")] bool? PublishResults = null);
 
     public sealed record FindingInput(
         [property: JsonPropertyName("file")] string? File,
@@ -38,12 +39,28 @@ public static class ChallengeEndpoints
             if (!Modes.Contains(mode)) return Results.BadRequest(new { error = "bad_mode", allowed = Modes });
             if (input.Keys?["variants"] is not JsonObject { Count: > 0 })
                 return Results.BadRequest(new { error = "keys_without_variants" });
-            var (variants, m) = await challenges.UploadAsync(slug, mode, input.Keys, ct);
+            var (variants, m) = await challenges.UploadAsync(slug, mode, input.Keys, ct, input.PublishResults);
             return Results.Ok(new { slug, variants, mode = m });
         })
         .RequireApiKey()
         .WithMetadata(new RequestSizeLimitAttribute(8L * 1024 * 1024))
         .WithName("UploadChallenge");
+
+        // The official ranking – 404 until the results are published (PUT … "publish_results": true).
+        api.MapGet("/challenge/{slug}/results", async (string slug, HttpResponse response, ChallengeService challenges, CancellationToken ct) =>
+        {
+            if (!IsSlug(slug) || await challenges.ResultsAsync(slug, ct) is not { } r) return Results.NotFound();
+            response.Headers.CacheControl = "public, max-age=60";
+            return Results.Ok(new
+            {
+                slug = r.Slug,
+                participants = r.Participants,
+                anonymous = r.Anonymous,
+                named = r.Named.Select(x => new { place = x.Place, name = x.Name, found = x.Found, total = x.Total, false_positives = x.FalsePositives }),
+                defects = r.Defects.Select(d => new { id = d.Id, title = d.Title, found_by = d.FoundBy, had = d.Had }),
+            });
+        })
+        .WithName("ChallengeResults");
 
         // The live counter on the challenge page and in the terminal: counts only, cached briefly.
         api.MapGet("/challenge/{slug}/stats", async (string slug, HttpResponse response, ChallengeService challenges, CancellationToken ct) =>

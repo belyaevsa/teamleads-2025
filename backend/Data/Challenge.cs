@@ -12,6 +12,19 @@ public class Challenge
     public string Slug { get; set; } = "";                     // "patch-01"
     public string Mode { get; set; } = ChallengeModes.Practice; // practice: instant score; official: "принято"
     public string Keys { get; set; } = "{}";                   // jsonb
+    // The official results page (GET /api/challenge/{slug}/results) answers only once this is set –
+    // after the round closes, so there is no race and no peeking.
+    public bool ResultsPublished { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+// How a member appears in published results. No row, or DisplayName null, means anonymous: they are
+// counted, never named. `/challenge name <имя>` sets it, `/challenge name off` clears it. One per member,
+// for every challenge.
+public class ChallengeProfile
+{
+    public long UserTgId { get; set; }
+    public string? DisplayName { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 }
 
@@ -50,5 +63,6 @@ public class ChallengeSubmission
     public int Found { get; set; }
     public int Total { get; set; }
     public int FalsePositives { get; set; }
+    public List<string> FoundDefects { get; set; } = [];       // jsonb: which defects this submission found (for the per-defect table)
     public DateTimeOffset CreatedAt { get; set; }
 }

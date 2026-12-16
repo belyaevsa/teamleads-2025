@@ -211,6 +211,75 @@ public class ChallengeTests
         Assert.DoesNotContain(web.Host.NewDbContext().ChallengeAssignments, a => a.TokenHash == first.Token || a.TokenHash == second.Token);
     }
 
+    // ── names and the official results ───────────────────────────────────────────
+
+    [Fact]
+    public async Task Results_stay_hidden_until_published_and_count_only_the_official_round()
+    {
+        await using var web = await ChallengeHost.StartAsync();
+        await web.UploadAsync(new { mode = "practice", keys = Keys() });
+
+        // three members, one pack each; we only need which variant they got
+        var packs = new Dictionary<long, ChallengeAssignResult>();
+        foreach (var id in new long[] { 1, 2, 3 })
+            packs[id] = (await web.WithServiceAsync(s => s.AssignAsync("patch-01", id, "python", default)))!;
+        object D1() => Finding("src/service/client.py", 51, 51);
+        object D5() => Finding("src/service/service.py", 29, 29);
+        object Miss() => Finding("src/service/cache.py", 3, 3);
+        async Task Send(long id, params object[] findings) =>
+            await web.SubmitAsync(new { variant = packs[id].Variant, lang = "python", findings }, packs[id].Token);
+
+        await Send(1, D1(), D5());                 // a perfect practice run – must not count
+        await web.UploadAsync(new { mode = "official", keys = Keys() });
+        await Send(1, Miss());                     // official: first try…
+        await Send(1, D1(), Miss());               // …last one counts: 1 found, 1 false
+        await Send(2, D1(), Miss());               // the same score → the same place
+        await Send(3, Miss(), Miss());             // nothing found
+        await web.WithServiceAsync(s => s.SetNameAsync(1, "  Айгуль <b>  ", default));
+        await web.WithServiceAsync(s => s.SetNameAsync(3, "Нурлан", default));
+        await web.WithServiceAsync(s => s.SetNameAsync(3, null, default));   // changed their mind
+
+        Assert.Equal(HttpStatusCode.NotFound, (await web.Client.GetAsync("/api/challenge/patch-01/results")).StatusCode);
+        await web.UploadAsync(new { mode = "closed", keys = Keys(), publish_results = true });
+        var body = await Json(await web.Client.GetAsync("/api/challenge/patch-01/results"));
+
+        Assert.Equal(3, body.GetProperty("participants").GetInt32());
+        Assert.Equal(2, body.GetProperty("anonymous").GetInt32());
+        var named = Assert.Single(body.GetProperty("named").EnumerateArray());
+        Assert.Equal("Айгуль b", named.GetProperty("name").GetString());
+        Assert.Equal(1, named.GetProperty("place").GetInt32());
+        Assert.Equal(1, named.GetProperty("found").GetInt32());
+        Assert.Equal(1, named.GetProperty("false_positives").GetInt32());
+        var d1 = body.GetProperty("defects").EnumerateArray().Single(d => d.GetProperty("id").GetString() == "D1");
+        Assert.Equal((2, 3), (d1.GetProperty("found_by").GetInt32(), d1.GetProperty("had").GetInt32()));
+
+        // a re-upload without the flag keeps the results published
+        await web.UploadAsync(new { mode = "closed", keys = Keys() });
+        Assert.Equal(HttpStatusCode.OK, (await web.Client.GetAsync("/api/challenge/patch-01/results")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Equal_scores_share_a_place()
+    {
+        await using var web = await ChallengeHost.StartAsync();
+        await web.UploadAsync(new { mode = "official", keys = Keys() });
+        foreach (var (id, name) in new[] { (1L, "А"), (2L, "Б"), (3L, "В") })
+        {
+            var pack = (await web.WithServiceAsync(s => s.AssignAsync("patch-01", id, "python", default)))!;
+            await web.WithServiceAsync(s => s.SetNameAsync(id, name, default));
+            var findings = id == 3
+                ? new[] { Finding("src/service/cache.py", 3, 3) }
+                : new[] { Finding("src/service/client.py", 51, 51) };
+            await web.SubmitAsync(new { variant = pack.Variant, lang = "python", findings }, pack.Token);
+        }
+        await web.UploadAsync(new { mode = "closed", keys = Keys(), publish_results = true });
+
+        var places = (await Json(await web.Client.GetAsync("/api/challenge/patch-01/results")))
+            .GetProperty("named").EnumerateArray().Select(r => (r.GetProperty("name").GetString(), r.GetProperty("place").GetInt32())).ToList();
+
+        Assert.Equal([("А", 1), ("Б", 1), ("В", 3)], places);
+    }
+
     [Fact]
     public async Task The_live_counter_shows_counts_and_nothing_personal()
     {

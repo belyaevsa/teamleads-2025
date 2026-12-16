@@ -151,6 +151,9 @@ namespace TeamleadsBackend.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<bool>("ResultsPublished")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -207,6 +210,23 @@ namespace TeamleadsBackend.Migrations
                     b.ToTable("ChallengeAssignments");
                 });
 
+            modelBuilder.Entity("TeamleadsBackend.Data.ChallengeProfile", b =>
+                {
+                    b.Property<long>("UserTgId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserTgId");
+
+                    b.ToTable("ChallengeProfiles");
+                });
+
             modelBuilder.Entity("TeamleadsBackend.Data.ChallengeSubmission", b =>
                 {
                     b.Property<long>("Id")
@@ -230,6 +250,12 @@ namespace TeamleadsBackend.Migrations
 
                     b.Property<int>("Found")
                         .HasColumnType("integer");
+
+                    b.Property<string>("FoundDefects")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'[]'::jsonb");
 
                     b.Property<string>("Mode")
                         .IsRequired()

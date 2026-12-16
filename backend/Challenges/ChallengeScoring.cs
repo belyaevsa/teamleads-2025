@@ -22,7 +22,12 @@ public static class ChallengeScoring
     public const int Slack = 2;
     public const int MaxSpan = 15;
 
-    public static ChallengeScore Score(IReadOnlyList<ChallengeFinding> findings, IReadOnlyDictionary<string, List<KeySpan>> key)
+    public static ChallengeScore Score(IReadOnlyList<ChallengeFinding> findings, IReadOnlyDictionary<string, List<KeySpan>> key) =>
+        ScoreWithIds(findings, key).Score;
+
+    // The same, plus which defects were found – stored per submission for the per-defect table of the results.
+    public static (ChallengeScore Score, List<string> Found) ScoreWithIds(
+        IReadOnlyList<ChallengeFinding> findings, IReadOnlyDictionary<string, List<KeySpan>> key)
     {
         var found = new HashSet<string>(StringComparer.Ordinal);
         int falsePositives = 0, duplicates = 0;
@@ -41,7 +46,7 @@ public static class ChallengeScoring
             else duplicates++;
         }
 
-        return new ChallengeScore(found.Count, key.Count, falsePositives, duplicates);
+        return (new ChallengeScore(found.Count, key.Count, falsePositives, duplicates), found.OrderBy(d => d, StringComparer.Ordinal).ToList());
     }
 
     private static bool Overlaps(ChallengeFinding f, KeySpan s) =>

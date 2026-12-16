@@ -1,0 +1,71 @@
+{{ define "main" }}
+{{- /* Official results of an agent challenge, from GET /api/challenge/<slug>/results (404 until published).
+       Only names members chose (/challenge name) are shown; everyone else is counted. */ -}}
+<section class="report-hero">
+    <div class="container">
+        <a href="{{ "/challenge/" | relURL }}" class="report-back">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            К челленджу
+        </a>
+        <h1 class="report-title">{{ .Title }}</h1>
+        <p class="anon-lede">{{ .Params.lede }}</p>
+    </div>
+</section>
+
+<section class="report-content">
+    <div class="container report-container">
+        <div class="article-body" id="challenge-results" data-slug="{{ .Params.slug | default "patch-01" }}">
+            <p class="challenge-live">Загружаю результаты…</p>
+        </div>
+        <div class="article-body">{{ .Content }}</div>
+    </div>
+</section>
+<script>
+(function () {
+  var box = document.getElementById("challenge-results");
+  if (!box || !window.fetch) return;
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
+  function plural(n, one, few, many) {
+    var m10 = n % 10, m100 = n % 100;
+    return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many;
+  }
+  fetch("/api/challenge/" + box.dataset.slug + "/results").then(function (r) { return r.ok ? r.json() : null; }).then(function (r) {
+    box.textContent = "";
+    if (!r) {
+      box.appendChild(el("p", "Результаты появятся после закрытия официального раунда – здесь и в чате сообщества."));
+      box.appendChild(el("p", "По умолчанию участники анонимны: их считают, но не называют. Чтобы ваше имя было в таблице, напишите Падавану /challenge name Ваше имя."));
+      return;
+    }
+    box.appendChild(el("p", "Участников официального раунда: " + r.participants + ". Засчитана последняя отправка каждого; места – по найденным дефектам, потом по меньшему числу ложных находок; при равенстве – одно место на всех."));
+    if (r.named.length) {
+      var t = el("table"), h = el("tr");
+      ["Место", "Участник", "Найдено", "Ложных"].forEach(function (c) { h.appendChild(el("th", c)); });
+      t.appendChild(h);
+      r.named.forEach(function (x) {
+        var tr = el("tr");
+        [x.place, x.name, x.found + " из " + x.total, x.false_positives].forEach(function (c) { tr.appendChild(el("td", String(c))); });
+        t.appendChild(tr);
+      });
+      box.appendChild(t);
+    }
+    if (r.anonymous) box.appendChild(el("p", (r.named.length ? "И еще " : "") + r.anonymous + " " + plural(r.anonymous, "участник", "участника", "участников") + " без имени в таблице."));
+    if (r.defects.length) {
+      box.appendChild(el("h2", "Какие дефекты находили"));
+      var d = el("table"), dh = el("tr");
+      ["Дефект", "Нашли"].forEach(function (c) { dh.appendChild(el("th", c)); });
+      d.appendChild(dh);
+      r.defects.slice().sort(function (a, b) { return a.found_by / a.had - b.found_by / b.had; }).forEach(function (x) {
+        var tr = el("tr");
+        tr.appendChild(el("td", x.title));
+        tr.appendChild(el("td", x.found_by + " из " + x.had + " (" + Math.round(100 * x.found_by / x.had) + "%)"));
+        d.appendChild(tr);
+      });
+      box.appendChild(d);
+      box.appendChild(el("p", "Считаются только те, у кого этот дефект был в варианте пакета. Сверху – самые незаметные."));
+    }
+  }).catch(function () { box.textContent = "Не получилось загрузить результаты. Попробуйте обновить страницу."; });
+})();
+</script>
+{{ end }}

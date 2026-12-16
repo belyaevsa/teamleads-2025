@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Challenge> Challenges => Set<Challenge>();
     public DbSet<ChallengeAssignment> ChallengeAssignments => Set<ChallengeAssignment>();
     public DbSet<ChallengeSubmission> ChallengeSubmissions => Set<ChallengeSubmission>();
+    public DbSet<ChallengeProfile> ChallengeProfiles => Set<ChallengeProfile>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -186,6 +187,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Keys).HasColumnType("jsonb").IsRequired();
         });
 
+        b.Entity<ChallengeProfile>(e =>
+        {
+            e.HasKey(x => x.UserTgId);
+            e.Property(x => x.UserTgId).ValueGeneratedNever();
+            e.Property(x => x.DisplayName).HasMaxLength(40);
+        });
+
         b.Entity<ChallengeAssignment>(e =>
         {
             e.Property(x => x.Slug).HasMaxLength(40).IsRequired();
@@ -203,6 +211,17 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Slug).HasMaxLength(40).IsRequired();
             e.Property(x => x.Mode).HasMaxLength(16).IsRequired();
             e.Property(x => x.Findings).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.FoundDefects)
+                .HasColumnType("jsonb")
+                .HasConversion(
+                    v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                    v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>(),
+                    new ValueComparer<List<string>>(
+                        (a, c) => a!.SequenceEqual(c!),
+                        v => v.Aggregate(0, (h, s) => HashCode.Combine(h, s.GetHashCode())),
+                        v => v.ToList()))
+                .HasDefaultValueSql("'[]'::jsonb")
+                .IsRequired();
             e.HasIndex(x => x.AssignmentId);
             e.HasIndex(x => new { x.Slug, x.UserTgId });
         });

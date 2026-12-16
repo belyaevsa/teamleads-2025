@@ -99,6 +99,38 @@ public class ChallengeWebhookTests
     }
 
     [Fact]
+    public async Task Name_sets_and_clears_how_a_member_appears_in_results()
+    {
+        var host = new TestHost();
+        await using var web = await StartAsync(host);
+
+        await web.PostAsync(Message("/challenge name Айгуль С."));
+        Assert.Equal("Айгуль С.", host.NewDbContext().ChallengeProfiles.Single().DisplayName);
+        Assert.Contains("«Айгуль С.»", web.Host.Chat.Calls.Last().Text);
+
+        await web.PostAsync(Message("/challenge name off"));
+        Assert.Null(host.NewDbContext().ChallengeProfiles.Single().DisplayName);
+        Assert.Contains("анонимны", web.Host.Chat.Calls.Last().Text);
+    }
+
+    [Fact]
+    public async Task Me_shows_own_packs_and_whether_the_member_is_named()
+    {
+        var host = new TestHost();
+        await OpenAsync(host);
+        await using var web = await StartAsync(host);
+
+        await web.PostAsync(Message("/challenge me"));
+        Assert.Contains("пока нет пакета", web.Host.Chat.Calls.Last().Text);
+
+        await web.PostAsync(Message("/challenge py"));
+        await web.PostAsync(Message("/challenge me"));
+        var text = web.Host.Chat.Calls.Last().Text;
+        Assert.Contains("python, вариант abc123: отправок – 0", text);
+        Assert.Contains("анонимны", text);
+    }
+
+    [Fact]
     public async Task The_start_challenge_deep_link_asks_for_a_language()
     {
         var host = new TestHost();

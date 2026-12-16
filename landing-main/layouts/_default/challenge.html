@@ -14,6 +14,7 @@
         <p class="challenge-live" data-challenge-stats="{{ .Params.slug | default "patch-01" }}" hidden></p>
         <p>
             <a class="btn btn-primary" href="https://t.me/temlead_helper_bot?start=challenge">Получить пакет в Падаване</a>
+            <a class="btn btn-secondary" href="{{ "/challenge/results/" | relURL }}">Результаты</a>
             {{- if ne .RelPermalink "/challenge/how/" }}
             <a class="btn btn-secondary" href="{{ "/challenge/how/" | relURL }}">Пошаговая инструкция</a>
             {{- end }}

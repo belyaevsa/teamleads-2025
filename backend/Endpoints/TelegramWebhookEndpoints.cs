@@ -471,6 +471,44 @@ public static class TelegramWebhookEndpoints
         }
 
         var arg = text.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) is [_, var a] ? a : null;
+
+        // `/challenge name <имя>` / `/challenge name off`: how (and whether) to appear in the official results.
+        if (arg is not null && (arg == "name" || arg.StartsWith("name ", StringComparison.OrdinalIgnoreCase)))
+        {
+            var value = arg.Length > 4 ? arg[4..].Trim() : "";
+            var off = value.Length == 0 || value.Equals("off", StringComparison.OrdinalIgnoreCase);
+            var stored = await challenges.SetNameAsync(from.Id, off ? null : value, ct);
+            log.LogInformation("/challenge name: {State}.", stored is null ? "anonymous" : "named");
+            await SayAsync(chat, msg.Chat.Id, stored is null
+                ? "Готово: в результатах вы анонимны – вас посчитают, но не назовут. Показать имя: /challenge name Ваше имя"
+                : $"Готово: в опубликованных результатах вы будете «{stored}». Стать анонимным: /challenge name off", ct: ct);
+            return;
+        }
+
+        // `/challenge me`: own packs and results, nobody else's.
+        if (arg is not null && arg.Equals("me", StringComparison.OrdinalIgnoreCase))
+        {
+            var me = await challenges.MeAsync(CurrentChallenge, from.Id, ct);
+            if (me is null || me.Packs.Count == 0)
+            {
+                await SayAsync(chat, msg.Chat.Id, "У вас пока нет пакета. Возьмите его: /challenge py или /challenge ts", ct: ct);
+                return;
+            }
+            var lines = new List<string> { "🧩 Ваш челлендж:" };
+            foreach (var p in me.Packs)
+            {
+                var line = $"• {p.Lang}, вариант {p.Variant}: отправок – {p.Submissions}";
+                if (p.Best is { } b) line += $", лучший тренировочный результат – {b.Found} из {b.Total}, ложных – {b.FalsePositives}";
+                if (p.LastMode == ChallengeModes.Official) line += ", официальная отправка принята";
+                lines.Add(line + ".");
+            }
+            lines.Add(me.DisplayName is null
+                ? "В результатах вы анонимны. Показать имя: /challenge name Ваше имя"
+                : $"В результатах вы – «{me.DisplayName}». Стать анонимным: /challenge name off");
+            await SayAsync(chat, msg.Chat.Id, string.Join('\n', lines), ct: ct);
+            return;
+        }
+
         var lang = ChallengeService.ParseLang(arg);
         if (lang is null)
         {
@@ -481,6 +519,8 @@ public static class TelegramWebhookEndpoints
                 Выберите язык пакета:
                 /challenge py – Python
                 /challenge ts – TypeScript
+
+                Еще: /challenge me – ваши пакеты и результаты; /challenge name Имя – как вас показать в итогах (по умолчанию вы анонимны).
                 """, ct: ct);
             return;
         }
