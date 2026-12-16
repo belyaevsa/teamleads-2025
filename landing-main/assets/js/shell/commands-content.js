@@ -221,6 +221,12 @@ export function makeContentCommands(S) {
       row.appendChild(el('span', 'dim', ' · '));
       row.appendChild(link('/challenge/', 'правила'));
       printNode(row);
+      var live = print('…', 'dim');
+      fetch('/api/challenge/patch-01/stats').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+        if (!s) { live.textContent = ''; return; }
+        live.textContent = 'Сейчас: участников с находками – ' + s.participants + ', выдано пакетов – ' + s.packs +
+          (s.cleared != null ? ', нашли все – ' + s.cleared : '') + '.';
+      }).catch(function () { live.textContent = ''; });
     },
 
     whoami: function () {

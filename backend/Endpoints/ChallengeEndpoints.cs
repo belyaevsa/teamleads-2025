@@ -45,6 +45,15 @@ public static class ChallengeEndpoints
         .WithMetadata(new RequestSizeLimitAttribute(8L * 1024 * 1024))
         .WithName("UploadChallenge");
 
+        // The live counter on the challenge page and in the terminal: counts only, cached briefly.
+        api.MapGet("/challenge/{slug}/stats", async (string slug, HttpResponse response, ChallengeService challenges, CancellationToken ct) =>
+        {
+            if (!IsSlug(slug) || await challenges.StatsAsync(slug, ct) is not { } s) return Results.NotFound();
+            response.Headers.CacheControl = "public, max-age=15";
+            return Results.Ok(new { mode = s.Mode, participants = s.Participants, packs = s.Packs, submissions = s.Submissions, cleared = s.Cleared });
+        })
+        .WithName("ChallengeStats");
+
         api.MapPost("/challenge/{slug}/submit", async (string slug, SubmitInput input, HttpRequest request, ChallengeService challenges, CancellationToken ct) =>
         {
             if (!IsSlug(slug)) return Results.NotFound();

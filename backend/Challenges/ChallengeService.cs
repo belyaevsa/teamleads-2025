@@ -134,6 +134,27 @@ public sealed class ChallengeService(AppDbContext db, ChallengeOptions options, 
         return candidates[RandomNumberGenerator.GetInt32(candidates.Count)];
     }
 
+    // ── the live counter ─────────────────────────────────────────────────────────
+
+    public sealed record ChallengeStats(string Mode, int Participants, int Packs, int Submissions, int? Cleared);
+
+    // Counts only – no names, no scores. Cleared (found everything, no false positives) is shown in
+    // practice; in the official round it would hint at the scoring, so it stays null until results.
+    public async Task<ChallengeStats?> StatsAsync(string slug, CancellationToken ct)
+    {
+        var challenge = await db.Challenges.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == slug, ct);
+        if (challenge is null) return null;
+        var submissions = db.ChallengeSubmissions.AsNoTracking().Where(s => s.Slug == slug);
+        var participants = await submissions.Select(s => s.UserTgId).Distinct().CountAsync(ct);
+        var packs = await db.ChallengeAssignments.AsNoTracking().Where(a => a.Slug == slug).Select(a => a.UserTgId).Distinct().CountAsync(ct);
+        var total = await submissions.CountAsync(ct);
+        int? cleared = challenge.Mode == ChallengeModes.Practice
+            ? await submissions.Where(s => s.Total > 0 && s.Found == s.Total && s.FalsePositives == 0)
+                .Select(s => s.UserTgId).Distinct().CountAsync(ct)
+            : null;
+        return new ChallengeStats(challenge.Mode, participants, packs, total, cleared);
+    }
+
     // ── submissions ──────────────────────────────────────────────────────────────
 
     public async Task<ChallengeSubmitResult> SubmitAsync(

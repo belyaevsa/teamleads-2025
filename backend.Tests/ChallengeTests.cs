@@ -212,6 +212,37 @@ public class ChallengeTests
     }
 
     [Fact]
+    public async Task The_live_counter_shows_counts_and_nothing_personal()
+    {
+        await using var web = await ChallengeHost.StartAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await web.Client.GetAsync("/api/challenge/patch-01/stats")).StatusCode);
+        await web.UploadAsync(new { mode = "practice", keys = Keys() });
+
+        var a = (await web.WithServiceAsync(s => s.AssignAsync("patch-01", 7, "python", default)))!;
+        var b = (await web.WithServiceAsync(s => s.AssignAsync("patch-01", 8, "python", default)))!;
+        await web.WithServiceAsync(s => s.AssignAsync("patch-01", 9, "typescript", default));
+        // 7 finds everything (pay001 has D1 and D5; hir001 only D1); 8 submits twice and misses
+        var all = a.Variant == "pay001"
+            ? new[] { Finding("src/service/client.py", 51, 51), Finding("src/service/service.py", 29, 29) }
+            : new[] { Finding("src/service/client.py", 51, 51) };
+        await web.SubmitAsync(new { variant = a.Variant, lang = "python", findings = all }, a.Token);
+        await web.SubmitAsync(new { variant = b.Variant, lang = "python", findings = new[] { Finding("src/service/cache.py", 3, 3) } }, b.Token);
+        await web.SubmitAsync(new { variant = b.Variant, lang = "python", findings = new[] { Finding("src/service/cache.py", 4, 4) } }, b.Token);
+
+        var r = await web.Client.GetAsync("/api/challenge/patch-01/stats");
+        var body = await Json(r);
+        Assert.Equal(2, body.GetProperty("participants").GetInt32());
+        Assert.Equal(3, body.GetProperty("packs").GetInt32());
+        Assert.Equal(3, body.GetProperty("submissions").GetInt32());
+        Assert.Equal(1, body.GetProperty("cleared").GetInt32());
+        Assert.Equal("public, max-age=15", r.Headers.CacheControl?.ToString());
+        Assert.Equal(5, body.EnumerateObject().Count());   // mode and four counts – nothing else
+
+        await web.UploadAsync(new { mode = "official", keys = Keys() });
+        Assert.Equal(JsonValueKind.Null, (await Json(await web.Client.GetAsync("/api/challenge/patch-01/stats"))).GetProperty("cleared").ValueKind);
+    }
+
+    [Fact]
     public async Task The_domain_follows_the_members_top_recap_topic()
     {
         var host = new TestHost();
