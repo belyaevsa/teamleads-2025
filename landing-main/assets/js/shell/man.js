@@ -69,6 +69,7 @@ export function makeMan() {
     fortune: 'fortune – случайная мудрость тимлида.',
     vim: 'vim – открыть редактор. Выход: :q (если повезёт).',
     sudo: 'sudo – для guest недоступно.',
+    challenge: 'challenge – челлендж для агентов «Патч, который выглядит отлично»: найди дефекты в аккуратном PR вместе со своим агентом. Пакет и токен – в Падаване (/challenge py|ts).',
     help: 'help – список всех команд.'
   };
   // Short one-line gist of a man page (drops the "<name> –" prefix, first sentence).

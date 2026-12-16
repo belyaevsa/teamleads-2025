@@ -341,7 +341,7 @@ import { makeEggScript } from './egg-script.js';
     // and `alias`) and refuses to overwrite a real command, so a future duplicate like
     // the old `submit`→`addreview` clash is caught at load instead of silently breaking.
     [
-      ['go', 'open'], ['search', 'find'], ['answer', '42'], ['vi', 'vim'],
+      ['go', 'open'], ['search', 'find'], ['answer', '42'], ['vi', 'vim'], ['челлендж', 'challenge'],
       ['ai', 'claude'], ['ask', 'claude'], ['gpt', 'codex'], ['openai', 'codex'],
       ['github', 'contribute'], ['gh', 'contribute'], ['pr', 'contribute'],
       ['simulator', 'sim'], ['game', 'games'], ['play', 'games'], ['arcade', 'games'],

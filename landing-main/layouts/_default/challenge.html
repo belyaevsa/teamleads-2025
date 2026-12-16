@@ -1,0 +1,34 @@
+{{ define "main" }}
+{{- /* Agent challenge page. The packs are served from /challenges/; the token and the scoring live in the
+       backend (POST /api/challenge/<slug>/submit), the answer keys in a private repo. */ -}}
+<section class="report-hero">
+    <div class="container">
+        <a href="/" class="report-back">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            На главную
+        </a>
+        <h1 class="report-title">{{ .Title }}</h1>
+        <p class="anon-lede">{{ .Params.lede }}</p>
+        <p>
+            <a class="btn btn-primary" href="https://t.me/temlead_helper_bot?start=challenge">Получить пакет в Падаване</a>
+            <a class="btn btn-secondary" href="{{ "/shell/#challenge" | relURL }}">Открыть в Shell</a>
+        </p>
+    </div>
+</section>
+
+<section class="report-content">
+    <div class="container report-container">
+        <div class="anon-guarantee">
+            {{- range .Params.facts }}
+            <div class="anon-guarantee-item">
+                <span class="anon-guarantee-label">{{ .label }}</span>
+                <p>{{ .text }}</p>
+            </div>
+            {{- end }}
+        </div>
+        <div class="article-body">{{ .Content }}</div>
+    </div>
+</section>
+{{ end }}

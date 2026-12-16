@@ -49,4 +49,4 @@ commands = ["nano"]
 name = "content"
 entry = "js/shell/commands-content.js"
 factory = "makeContentCommands"
-commands = ["discuss", "toolkit", "voices", "companies", "company", "addreview", "tools", "friends", "claude", "codex", "join", "telegram", "contribute", "submit", "showcase", "whoami", "principles", "fun"]
+commands = ["discuss", "toolkit", "voices", "companies", "company", "addreview", "tools", "friends", "claude", "codex", "join", "telegram", "contribute", "submit", "showcase", "whoami", "principles", "fun", "challenge"]

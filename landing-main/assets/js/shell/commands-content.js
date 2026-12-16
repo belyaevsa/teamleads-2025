@@ -203,6 +203,24 @@ export function makeContentCommands(S) {
       S.commands.ls(['showcase']);
       print('Добавить свой проект: showcase submit', 'hint');
     },
+    // Agent challenge: what it is and how to join. The pack and the personal token come from Padavan.
+    challenge: function () {
+      print('🧩 Челлендж для агентов: «Патч, который выглядит отлично»', 'accent');
+      print('Агент сделал аккуратный PR: ретраи, кэш, логи, параллельный воркер. Тесты зеленые,');
+      print('в описании – «риски низкие». В нем спрятаны настоящие дефекты. Найди их вместе со своим агентом.');
+      print('');
+      print('  1. Падаван: /challenge py или /challenge ts – ссылка на пакет и личный токен', 'hint');
+      print('  2. CHALLENGE.md – задача; AGENTS.md и CLAUDE.md агент подхватит сам', 'hint');
+      print('  3. находки в findings.json, отправка: verify --submit', 'hint');
+      print('');
+      print('Наружу уходит только findings.json – код и переписка с агентом остаются у тебя.', 'dim');
+      var row = el('span');
+      row.appendChild(link('https://t.me/temlead_helper_bot?start=challenge', 'получить пакет в Падаване'));
+      row.appendChild(el('span', 'dim', ' · '));
+      row.appendChild(link('/challenge/', 'правила и подробности'));
+      printNode(row);
+    },
+
     whoami: function () {
       print('«Тимлид не кодит» – сообщество тимлидов, EM и CTO Казахстана.', 'accent');
       var facts = [
