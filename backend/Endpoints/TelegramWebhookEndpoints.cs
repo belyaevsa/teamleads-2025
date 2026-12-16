@@ -513,6 +513,8 @@ public static class TelegramWebhookEndpoints
             4. Отправьте находки: {(lang == "python" ? "python3 verify.py --submit" : "node verify.mjs --submit")}
 
             {mode} Токен личный: новый /challenge выдает новый, старый перестает работать.
+
+            Пошаговая инструкция: https://teamleads.kz/challenge/how/
             """, keyboard), ct);
     }
 

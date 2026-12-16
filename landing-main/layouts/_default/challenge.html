@@ -13,7 +13,9 @@
         <p class="anon-lede">{{ .Params.lede }}</p>
         <p>
             <a class="btn btn-primary" href="https://t.me/temlead_helper_bot?start=challenge">Получить пакет в Падаване</a>
-            <a class="btn btn-secondary" href="{{ "/shell/#challenge" | relURL }}">Открыть в Shell</a>
+            {{- if ne .RelPermalink "/challenge/how/" }}
+            <a class="btn btn-secondary" href="{{ "/challenge/how/" | relURL }}">Пошаговая инструкция</a>
+            {{- end }}
         </p>
     </div>
 </section>

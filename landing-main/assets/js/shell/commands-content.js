@@ -217,7 +217,9 @@ export function makeContentCommands(S) {
       var row = el('span');
       row.appendChild(link('https://t.me/temlead_helper_bot?start=challenge', 'получить пакет в Падаване'));
       row.appendChild(el('span', 'dim', ' · '));
-      row.appendChild(link('/challenge/', 'правила и подробности'));
+      row.appendChild(link('/challenge/how/', 'пошаговая инструкция'));
+      row.appendChild(el('span', 'dim', ' · '));
+      row.appendChild(link('/challenge/', 'правила'));
       printNode(row);
     },
 
