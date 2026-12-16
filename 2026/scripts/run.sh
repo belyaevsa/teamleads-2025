@@ -17,7 +17,7 @@ python3 -I "$REPO/2026/scripts/recaps.py" "$OUT/messages.csv" "$OUT/recaps.json"
 echo "3/6 topics (OpenRouter; cached per person, only new text is paid for)"
 OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-$(grep '^OPENROUTER_API_KEY=' "$REPO/backend/backend.env" | cut -d= -f2-)} \
   python3 -I "$REPO/2026/scripts/topics.py" "$OUT/messages.csv" "$OUT/recaps.json" \
-  --threads "$REPO/landing-main/data/insight_threads.yaml" --cache "$OUT/topics-cache" --prune
+  --threads "$REPO/landing-main/data/insight_threads.yaml" --cache "$OUT/topics-cache" --prune --hide "$OUT/quotes-hide.txt"
 
 echo "4/6 community numbers for the landing"
 python3 -I "$REPO/2026/scripts/community.py" "$OUT/messages.csv" "$REPO/2026/site/data/year.json" \

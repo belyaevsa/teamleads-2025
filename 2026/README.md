@@ -30,11 +30,17 @@ Design and decisions: [plan/year-in-review-2026.md](plan/year-in-review-2026.md)
 
 ## Recompute and publish
 
+Everything runs on this machine: the export (read-only psql), the recaps and the upload. Member data
+never goes through GitHub; only the aggregate site data is committed.
+
 ```bash
-OUT=~/recap-2026 2026/scripts/run.sh                    # ~2 min + topics; new people cost ~1.5 cents each
-OUT=~/recap-2026 ADMIN_API_KEY=... 2026/scripts/upload.sh
-git add 2026/site/data/year.json && git commit           # landing numbers; deploys via deploy-2026.yml
+OUT=~/recap-2026 PY=<venv>/bin/python 2026/scripts/run.sh   # export + all steps; known people reuse cached answers
+OUT=~/recap-2026 2026/scripts/upload.sh                      # shows counts, asks, uploads (key from backend/backend.env)
+git add 2026/site/data 2026/site/static && git commit        # landing numbers; a push to master deploys the site
 ```
+
+To drop a quote, put it as a line in `$OUT/quotes-hide.txt` (copied from `quotes-review.md`), rerun step 3 of
+run.sh (or the whole script) and upload again: it stays out on every later recompute.
 
 Re-uploading keeps each member's share link and public cards, skips anyone who sent
 `/itogi off`, and drops people no longer in the file. Purge at the end of January:

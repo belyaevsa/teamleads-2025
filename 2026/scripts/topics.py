@@ -133,6 +133,7 @@ def main():
     ap.add_argument("csv"); ap.add_argument("recaps")
     ap.add_argument("--threads", required=True); ap.add_argument("--cache", required=True)
     ap.add_argument("--refresh", action="store_true", help="ask again for people whose messages changed")
+    ap.add_argument("--hide", help="quotes never to show, one per line (kept outside the repo)")
     ap.add_argument("--prune", action="store_true", help="delete cached answers for older messages, prompts or models")
     ap.add_argument("--limit", type=int, default=0); ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
@@ -190,13 +191,14 @@ def main():
         return u, out, usage
 
     done, cost, failed, n_quotes, current = 0, 0.0, [], 0, set()
+    hidden = {norm(l) for l in open(a.hide, encoding="utf-8") if l.strip() and not l.startswith("#")} if a.hide and os.path.exists(a.hide) else set()
     with cf.ThreadPoolExecutor(a.workers) as ex:
         for fut in cf.as_completed([ex.submit(run, u) for u in todo]):
             try:
                 u, out, usage = fut.result()
             except Exception as e:  # noqa: BLE001
                 failed.append(str(e)[:200]); continue
-            quotes = out.pop("quotes", [])
+            quotes = [q for q in out.pop("quotes", []) if norm(q["text"]) not in hidden]
             recaps["users"][u]["topics"] = None if out.get("empty") else out
             # One quote on the voice card, one on the topics card: both are the person's own words.
             voice = recaps["users"][u].get("voice") or {}
