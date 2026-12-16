@@ -66,6 +66,8 @@ export function makeFs(S) {
     if (segs.length === 1) {
       if (sections[segs[0]]) return { type: 'dir' };
       if (links[segs[0]]) return { type: 'file', link: links[segs[0]] };
+      var egg = S.getEgg && S.getEgg();
+      if (egg && segs[0] === egg.name) return { type: 'file', egg: true };
       return null;
     }
     if (segs.length === 2 && sections[segs[0]]) {
@@ -80,6 +82,8 @@ export function makeFs(S) {
       var r = [];
       sectionNames.forEach(function (s) { r.push({ name: s, type: 'dir', source: 'baked' }); });
       linkNames.forEach(function (k) { r.push({ name: k, type: 'file', source: 'baked', link: links[k] }); });
+      var egg = S.getEgg && S.getEgg();
+      if (egg) r.push({ name: egg.name, type: 'file', source: 'baked', egg: true });
       return r;
     }
     if (sections[path]) return (sections[path] || []).map(function (it) { return { name: it.n, type: 'file', source: 'baked', item: it }; });
@@ -138,7 +142,8 @@ export function makeFs(S) {
       else { n.appendChild(el('span', 'accent', pad(e.name + '/', 18))); n.appendChild(el('span', 'dim', fmtTs(e.node && e.node.mtime) + ' · ' + ((e.node && e.node.author) || ''))); }
     } else {
       n.appendChild(el('span', 'dim', '- '));
-      if (e.source === 'baked' && e.item) { n.appendChild(linkpad(e.item.u, e.name, 18)); n.appendChild(el('span', 'dim', e.item.d || '')); }
+      if (e.egg) { n.appendChild(el('span', 'ok', pad(e.name, 18))); n.appendChild(el('span', 'dim', '-rwxr-xr-x · исполняемый')); }
+      else if (e.source === 'baked' && e.item) { n.appendChild(linkpad(e.item.u, e.name, 18)); n.appendChild(el('span', 'dim', e.item.d || '')); }
       else if (e.source === 'baked' && e.link) { n.appendChild(linkpad(e.link, e.name, 18)); }
       else { n.appendChild(el('span', null, pad(e.name, 18))); var sz = ((e.node && e.node.content) || '').length; n.appendChild(el('span', 'dim', sz + ' Б · ' + fmtTs(e.node && e.node.mtime) + ' · ' + ((e.node && e.node.author) || ''))); }
     }

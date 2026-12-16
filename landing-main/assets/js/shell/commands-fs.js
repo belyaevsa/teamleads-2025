@@ -103,6 +103,7 @@ export function makeFsCommands(S) {
       a = a.filter(function (x) { if (x === '--raw' || x === '-r') { raw = true; return false; } return true; });
       var arg = (a[0] || '').replace(/^\/|\/$/g, '');
       if (!arg) { print('cat: укажите файл. Список – ls.', 'err'); return; }
+      if (S.egg && S.egg.isScript(arg)) { S.egg.source.forEach(function (l) { print(l, /^#/.test(l) ? 'dim' : null); }); return; }
       // user FS file → print stored content (shadows a baked page at the same path)
       var upath = normPath(a[0]);
       var unode = ufs.nodes[upath];

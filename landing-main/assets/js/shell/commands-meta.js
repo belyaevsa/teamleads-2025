@@ -210,7 +210,10 @@ export function makeMetaCommands(S) {
       [['1', 'daily-standup', '38', 'running'], ['7', 'retro', '12', 'blocked'], ['42', 'coffee', '73', 'critical'], ['99', 'code-review', '21', 'waiting'], ['100', 'tg-notifications', '55', 'running']].forEach(function (p) { print('  ' + pad(p[0], 5) + pad(p[1], 18) + pad(p[2], 6) + p[3]); });
       print('тимлид не кодит – тимлид анблокает.', 'dim');
     },
-    sudo: function () { print('guest отсутствует в файле sudoers. Инцидент запротоколирован. 🚨', 'err'); },
+    sudo: function (a) {
+      if (S.egg && S.egg.isScript(a && a[0])) { print('Тимлиду sudo не нужен. Ему нужен делегат.', 'accent'); return; }
+      print('guest отсутствует в файле sudoers. Инцидент запротоколирован. 🚨', 'err');
+    },
     coffee: function () { print('☕  Тимлид не кодит. Тимлид пьёт кофе и анблокает команду.', 'accent'); },
     '42': function () { print('Ответ на главный вопрос жизни, вселенной и всего такого – 42.', 'accent'); print('Но запрошенной страницы среди ответов нет.', 'dim'); },
     home: function () { go('/'); },

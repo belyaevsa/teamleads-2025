@@ -19,6 +19,7 @@ import { makeFs } from './fs.js';
 import { makeMan } from './man.js';
 import { makeFsCommands } from './commands-fs.js';
 import { makeMetaCommands } from './commands-meta.js';
+import { makeEggScript } from './egg-script.js';
 // Heavy subsystems (git, sim, tama, salary, editor, content commands) are NOT
 // imported here – they are built as separate fingerprinted chunks and pulled in
 // on first use by loadChunk() via a runtime dynamic import (see data-manifest).
@@ -131,7 +132,8 @@ import { makeMetaCommands } from './commands-meta.js';
     var _fs = makeFs({
       w: w, print: print, printNode: printNode, el: el, link: link, linkpad: linkpad, pad: pad, fmtTs: fmtTs,
       sections: sections, links: links, sectionNames: sectionNames, linkNames: linkNames, pool: pool,
-      getCwd: function () { return cwd; }
+      getCwd: function () { return cwd; },
+      getEgg: function () { return S && S.egg; }   // S is assigned below; read at call time
     });
     var ufs = _fs.ufs, ufsSave = _fs.ufsSave, ufsUser = _fs.ufsUser, ufsNow = _fs.ufsNow,
         resolvePage = _fs.resolvePage, normPath = _fs.normPath, parentOf = _fs.parentOf, baseName = _fs.baseName,
@@ -319,10 +321,13 @@ import { makeMetaCommands } from './commands-meta.js';
 
     // ── command registry: core (always) = FS-nav + meta (help/man/fortune/…).
     //    Lazy commands live in LAZY and are resolved through loadChunk on demand.
+    // ./тимлид-не-кодит.sh – an easter egg (egg-script.js); fs/cat/sudo reach it through S.egg
+    var _egg = makeEggScript(S); S.egg = _egg;
     var commands = Object.assign(
       {},
       makeFsCommands(S),       // ls cd open cat pwd tree find grep latest random head tail wc stat mkdir touch rm rmdir mv cp
-      makeMetaCommands(S)      // help man whatis apropos which alias theme share feedback anon neofetch date echo history clear fortune vim top sudo coffee 42 home exit
+      makeMetaCommands(S),     // help man whatis apropos which alias theme share feedback anon neofetch date echo history clear fortune vim top sudo coffee 42 home exit
+      _egg.commands            // ./тимлид-не-кодит.sh · sh · bash
     );
     S.commands = commands;     // wire cross-command calls (git show→cat, checkout→cd, …)
     // Every command name known up-front (loaded + lazy + aliases) – powers help/completion.
@@ -559,6 +564,7 @@ import { makeMetaCommands } from './commands-meta.js';
 
     input.addEventListener('keydown', function (e) {
       if (modalActive()) return;  // sim / nano panels own the keyboard while active
+      if (_egg.isActive()) { e.preventDefault(); _egg.skip(); return; }  // the egg is playing: any key skips
       // Reverse-i-search grabs the keyboard while active.
       if (rsearch) {
         if ((e.ctrlKey || e.metaKey) && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); rsStep(); return; }
