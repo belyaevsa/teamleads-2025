@@ -74,7 +74,7 @@ title = "Тимлид не кодит – Сообщество тимлидов 
 
   # Stats – participantsCount is the external Telegram member count (update manually);
   # the other homepage stats are computed live from content and never go stale.
-  participantsCount = "540"
+  participantsCount = "588"
   topicsCount = "50+"
 
   # Salary data endpoint for the browser (shell `salary` + /salary/ page).
