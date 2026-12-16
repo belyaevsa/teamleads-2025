@@ -352,3 +352,7 @@ html[data-theme="light"] .hero { color: var(--paper); }
 @media (max-width: 560px) { .mt-tiles { grid-template-columns: 1fr 1fr; gap: 10px; } .mt-tile { padding: 14px; } .mt-tile b { font-size: 28px; } .mt-tile > span { font-size: 13px; } .mt-tile small { font-size: 12px; } }
 .mt-table { margin-top: 10px; }
 .mt-table table { font-size: 13px; }
+.mt-topics + .mt-topics { margin-top: 16px; }
+.mt-topics-h { font: 700 18px/1.2 var(--display); margin: 0 0 4px; }
+.mt-topics .mt-note { margin: 0 0 10px; }
+.mt-topics-ai { box-shadow: inset 3px 0 0 var(--coral); }

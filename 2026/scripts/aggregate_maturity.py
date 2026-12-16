@@ -96,7 +96,7 @@ def main():
 
     out = {"months": [{"month": m, **stats(by_month[m])} for m in sorted(by_month) if stats(by_month[m])],
            "years": {y: stats(ids) for y, ids in sorted(by_year.items())},
-           "topics": topics, "topic_names": taxonomy, "topics_years": topics_years, "ai_group": ai_group,
+           "topics": topics, "topic_names": taxonomy, "topics_years": topics_years, "ai_group": ai_group, "ai_topics": sorted(AI),
            "coverage": {"labelled": len(labels), "messages": len(rows),
                         "thread_messages": sum(x["size"] for x in tt)}}
     json.dump(out, open(a.site, "w", encoding="utf-8"), ensure_ascii=False, indent=1)

@@ -81,15 +81,25 @@
   <h3 class="mt-h rv">{{ $s.topics_title }}</h3>
   <p class="mt-note rv">{{ $s.topics_lead }}</p>
   {{ $ty := $d.topics_years }}{{ $t25 := index $ty "2025" }}{{ $t26 := index $ty "2026" }}
-  {{ $rows := slice (dict "name" $s.topics_ai "a" (index $ai "2025") "b" (index $ai "2026") "hl" true) }}
-  {{ $ids := slice }}{{ range $k, $v := $t26 }}{{ $ids = $ids | append (dict "k" $k "m" (math.Max $v (index $t25 $k | default 0))) }}{{ end }}
-  {{ range first $s.topics_top (sort $ids "m" "desc") }}
-    {{ $rows = $rows | append (dict "name" (index $d.topic_names .k) "a" (index $t25 .k | default 0) "b" (index $t26 .k) "hl" false) }}
-  {{ end }}
-  {{ $top := 0.0 }}{{ range $rows }}{{ $top = math.Max $top (math.Max .a .b) }}{{ end }}
-  <div class="mt-topics rv">
+  {{/* AI subtopics, sorted by 2026; the two that grew the most (in points) go into the lead */}}
+  {{ $aiRows := slice }}
+  {{ range $d.ai_topics }}{{ $aiRows = $aiRows | append (dict "name" (index $d.topic_names .) "a" (index $t25 . | default 0.0) "b" (index $t26 . | default 0.0) "hl" false) }}{{ end }}
+  {{ $grow := slice }}{{ range $aiRows }}{{ $grow = $grow | append (merge . (dict "g" (sub .b .a))) }}{{ end }}
+  {{ $grow = sort $grow "g" "desc" }}
+  {{ $aiLead := replace (replace $s.topics_ai_lead "{ai_2025}" (lang.FormatNumber 0 (mul 100 (index $ai "2025")))) "{ai_2026}" (lang.FormatNumber 0 (mul 100 (index $ai "2026"))) }}
+  {{ $aiLead = replace (replace $aiLead "{ai_up1}" (index $grow 0).name) "{ai_up2}" (index $grow 1).name }}
+  {{ $aiRows = slice (dict "name" $s.topics_ai "a" (index $ai "2025") "b" (index $ai "2026") "hl" true) | append (sort $aiRows "b" "desc") }}
+  {{/* everything else: the biggest non-AI topics */}}
+  {{ $restIds := slice }}{{ range $k, $v := $t26 }}{{ if not (in $d.ai_topics $k) }}{{ $restIds = $restIds | append (dict "k" $k "m" (math.Max $v (index $t25 $k | default 0))) }}{{ end }}{{ end }}
+  {{ $restRows := slice }}
+  {{ range first $s.topics_top (sort $restIds "m" "desc") }}{{ $restRows = $restRows | append (dict "name" (index $d.topic_names .k) "a" (index $t25 .k | default 0) "b" (index $t26 .k) "hl" false) }}{{ end }}
+  {{ $top := 0.0 }}{{ range $aiRows | append $restRows }}{{ $top = math.Max $top (math.Max .a .b) }}{{ end }}
+  {{ range slice (dict "title" $s.topics_ai_title "lead" $aiLead "rows" $aiRows "ai" true) (dict "title" $s.topics_rest_title "lead" $s.topics_rest_lead "rows" $restRows "ai" false) }}
+  <div class="mt-topics rv{{ if .ai }} mt-topics-ai{{ end }}">
+    <h4 class="mt-topics-h">{{ .title }}</h4>
+    <p class="mt-note">{{ .lead }}</p>
     <p class="mt-legend"><span class="lg-a">2025</span><span class="lg-b">2026</span></p>
-    {{ range $rows }}
+    {{ range .rows }}
       <div class="mt-row{{ if .hl }} hl{{ end }}">
         <span class="mt-name">{{ .name }}</span>
         <span class="mt-bars">
@@ -100,6 +110,7 @@
       </div>
     {{ end }}
   </div>
+  {{ end }}
 
   <div class="mt-text">
     <div class="rv">

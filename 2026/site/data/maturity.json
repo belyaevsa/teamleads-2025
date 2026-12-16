@@ -1464,6 +1464,19 @@
   "2025": 0.1171,
   "2026": 0.2638
  },
+ "ai_topics": [
+  "agent-workflow",
+  "ai-code-verification",
+  "ai-future-of-dev",
+  "ai-industry",
+  "ai-trust",
+  "context-for-agents",
+  "dev-diary",
+  "evals-and-research",
+  "learning-with-ai",
+  "model-economics",
+  "model-quality"
+ ],
  "coverage": {
   "labelled": 72395,
   "messages": 72403,

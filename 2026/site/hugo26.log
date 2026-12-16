@@ -1,0 +1,22 @@
+Watching for changes in /Users/sbelyaev/repos/teamleads-2025/2026/site/content, /Users/sbelyaev/repos/teamleads-2025/2026/site/data, /Users/sbelyaev/repos/teamleads-2025/2026/site/layouts/{_default,partials}, /Users/sbelyaev/repos/teamleads-2025/2026/site/static/{css,data,fonts,img,js}
+Watching for config changes in /Users/sbelyaev/repos/teamleads-2025/2026/site/hugo.toml
+Start building sites … 
+hugo v0.166.0-78400b4de8adc99273d3e674ed6c4d14c3bdf669+extended darwin/arm64 BuildDate=2026-09-09T14:45:02Z VendorInfo=gohugoio
+
+
+                  │ RU 
+──────────────────┼────
+ Pages            │  6 
+ Paginator pages  │  0 
+ Non-page files   │  0 
+ Static files     │ 75 
+ Processed images │  0 
+ Aliases          │  0 
+ Cleaned          │  0 
+
+Built in 11 ms
+Environment: "development"
+Serving pages from disk
+Running in Fast Render Mode. For full rebuilds on change: hugo server --disableFastRender
+Web Server is available at http://localhost:1415/ (bind address 127.0.0.1) 
+Press Ctrl+C to stop
