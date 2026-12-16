@@ -22,6 +22,9 @@ public sealed class LocalBotApi : IDisposable
     private readonly object _gate = new();
     private readonly List<Call> _calls = [];
     private readonly Queue<(HttpStatusCode Status, string Body)> _responses = new();
+    // Set before the listener closes: on Linux, GetContext can throw "Listener closed" while
+    // IsListening still reads true, and an exception escaping this thread kills the test host.
+    private volatile bool _disposed;
 
     public string BaseAddress { get; }
 
@@ -104,7 +107,7 @@ public sealed class LocalBotApi : IDisposable
             {
                 context = _listener.GetContext();
             }
-            catch (Exception) when (!_listener.IsListening)
+            catch (Exception) when (_disposed || !_listener.IsListening)
             {
                 return;   // disposed mid-wait – the one way out that is not an error
             }
@@ -143,6 +146,7 @@ public sealed class LocalBotApi : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         ((IDisposable)_listener).Dispose();
         _loop.Join(TimeSpan.FromSeconds(2));
     }

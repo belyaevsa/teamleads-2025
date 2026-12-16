@@ -34,6 +34,18 @@ jobs:
             exit 1
           fi
 
+      # The templates need Hugo 0.156+ (hugo.Data); the runner's own Hugo is older and is left alone for the
+      # other sites. This one is downloaded once into the runner's tool cache.
+      - name: Hugo 0.166
+        run: |
+          V=0.166.0
+          D="${RUNNER_TOOL_CACHE:-$HOME/.cache}/hugo-$V"
+          if [ ! -x "$D/hugo" ]; then
+            mkdir -p "$D"
+            curl -fsSL "https://github.com/gohugoio/hugo/releases/download/v${V}/hugo_extended_${V}_linux-amd64.tar.gz" | tar -xz -C "$D" hugo
+          fi
+          echo "$D" >> "$GITHUB_PATH"
+
       - name: Build Hugo site
         working-directory: 2026/site
         run: |
