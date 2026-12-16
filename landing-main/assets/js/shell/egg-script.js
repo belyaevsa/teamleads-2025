@@ -117,10 +117,12 @@ export function makeEggScript(S) {
   function hhmm(m) { var h = Math.floor(m / 60) % 24, mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; }
 
   // Spinner + a clock that runs through the stops of `path`; a longer stretch of the evening
-  // gets a little more screen time (1,2–3 s).
+  // gets more screen time: 12–30 s (SLOW × 1,2–3 s), so the clock ticks at a believable pace.
+  // Any key skips to the end.
+  var SLOW = 10;
   function spinner(step, done) {
     var a = mins(step.path[0]), b = mins(step.path[step.path.length - 1]);
-    var ms = Math.max(1200, Math.min(3000, 900 + (b - a) * 12));
+    var ms = SLOW * Math.max(1200, Math.min(3000, 900 + (b - a) * 12));
     var n = el('div', 'ln dim'); out.appendChild(n);
     var t0 = Date.now(), f = 0;
     function frame() {
