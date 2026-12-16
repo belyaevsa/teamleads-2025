@@ -28,6 +28,7 @@ public sealed class TelebotChatSender(ITelegramClient client) : IChatSender
             var sent = await client.SendMessageAsync(
                 new SendMessageRequestParams(
                     message.ChatId, message.Text,
+                    ParseMode: message.ParseMode,
                     LinkPreviewOptions: PreviewOptions(message.DisablePreview),
                     ReplyParameters: ReplyTo(message.ReplyToMessageId),
                     ReplyMarkup: RawMarkup.Of(message.ReplyMarkupJson)),

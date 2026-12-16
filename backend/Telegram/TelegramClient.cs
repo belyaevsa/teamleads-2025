@@ -39,11 +39,12 @@ public sealed class TelegramClient(HttpClient http, IOptions<TelegramOptions> op
     // into a wall of cards. /paste opts back in: the preview is where Telegram draws
     // the Instant View button.
     public Task<Result> SendMessageAsync(long chatId, string text, object? replyMarkup = null,
-        long? replyToMessageId = null, bool disablePreview = true, CancellationToken ct = default) =>
+        long? replyToMessageId = null, bool disablePreview = true, string? parseMode = null, CancellationToken ct = default) =>
         CallAsync("sendMessage", new
         {
             chat_id = chatId,
             text,
+            parse_mode = parseMode,
             disable_web_page_preview = disablePreview,
             reply_markup = replyMarkup,
             reply_to_message_id = replyToMessageId,

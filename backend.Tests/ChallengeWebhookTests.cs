@@ -60,6 +60,12 @@ public class ChallengeWebhookTests
         Assert.Contains("тренировочный", call.Text);
         Assert.Equal("https://teamleads.kz/challenges/patch-01-typescript-abc123.tar.gz",
             call.Markup!.Value.GetProperty("inline_keyboard")[0][0].GetProperty("url").GetString());
+        // HTML: the token is one tap to copy, file names are code, not autolinked "sites"
+        var sent = Assert.Single(web.Host.Chat.Sent);
+        Assert.Equal("HTML", sent.ParseMode);
+        Assert.Matches(@"<code>[A-Za-z0-9_-]{43}</code>", sent.Text);
+        Assert.Contains("<code>CHALLENGE.md</code>", sent.Text);
+        Assert.Contains("<code>node verify.mjs --submit</code>", sent.Text);
         var assignment = Assert.Single(host.NewDbContext().ChallengeAssignments);
         Assert.Equal(("typescript", "abc123", Dm), (assignment.Lang, assignment.Variant, assignment.UserTgId));
         Assert.DoesNotContain(assignment.TokenHash, call.Text);   // the message carries the token, the table only its hash

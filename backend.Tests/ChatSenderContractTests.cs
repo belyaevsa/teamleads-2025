@@ -205,6 +205,21 @@ public abstract class ChatSenderContractTests
         Assert.False(rows[0][0].TryGetProperty("callback_data", out _));
     }
 
+    // ParseMode is for messages the bot composes itself (/challenge puts the token in <code>).
+    // Everything else stays plain text, so user content can never break the formatting.
+    [Fact]
+    public async Task A_parse_mode_reaches_the_wire_only_when_asked_for()
+    {
+        using var host = new TestHost();
+        var sender = CreateSender(host);
+
+        await sender.SendMessageAsync(new ChatMessage(42, "<code>t</code>", ParseMode: "HTML"), CancellationToken.None);
+        Assert.Equal("HTML", SentFields(host).GetValueOrDefault("parse_mode")?.Trim('"'));
+
+        await sender.SendMessageAsync(new ChatMessage(42, "plain <b>text</b>"), CancellationToken.None);
+        Assert.False(SentFields(host).ContainsKey("parse_mode"));
+    }
+
     [Fact]
     public async Task No_keyboard_means_none_is_sent()
     {

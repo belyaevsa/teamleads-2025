@@ -74,12 +74,17 @@ public readonly record struct FileOutcome(bool Ok, byte[]? Content, string? Erro
 // read that file" answer names the file it means. An adapter must also allow the reply
 // target to be missing: the original may already be deleted, and a lost reply target must
 // never turn into a lost answer.
+//
+// ParseMode is null (plain text) for almost everything: user content goes out as is and can never
+// break formatting. A message the bot composes itself may use "HTML" – it must then escape every
+// value it inserts (/challenge does, so the token sits in <code> and copies with one tap).
 public sealed record ChatMessage(
     long ChatId,
     string Text,
     string? ReplyMarkupJson = null,
     bool DisablePreview = true,
-    long? ReplyToMessageId = null);
+    long? ReplyToMessageId = null,
+    string? ParseMode = null);
 
 // Rewriting a message already in a chat. This is how the moderation card settles: the
 // buttons come off and the card says what was decided, in place, rather than the admin

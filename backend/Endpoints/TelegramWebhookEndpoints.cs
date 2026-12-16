@@ -501,21 +501,25 @@ public static class TelegramWebhookEndpoints
             inline_keyboard = new object[][] { [new { text = "Скачать пакет", url = result.PackUrl }] },
         });
         log.LogInformation("/challenge: issued a {Lang} pack.", lang);
+        // HTML, so the token and the commands are <code> (one tap copies them) and file names like
+        // CHALLENGE.md stop being autolinked. Every inserted value is escaped.
+        static string H(string s) => System.Net.WebUtility.HtmlEncode(s);
+        var submit = lang == "python" ? "python3 verify.py --submit" : "node verify.mjs --submit";
         await chat.SendMessageAsync(new ChatMessage(msg.Chat.Id, $"""
-            🧩 Ваш пакет: {result.Lang}, вариант {result.Variant}.
+            🧩 <b>Ваш пакет: {H(result.Lang)}, вариант {H(result.Variant)}</b>
 
-            1. Скачайте и распакуйте: {result.PackUrl}
-            2. Прочитайте CHALLENGE.md и ищите дефекты вместе с агентом.
-            3. Сохраните токен в файл .challenge-token в папке пакета:
+            1. Скачайте и распакуйте: {H(result.PackUrl)}
+            2. Прочитайте <code>CHALLENGE.md</code> и ищите дефекты вместе с агентом.
+            3. Сохраните токен в файл <code>.challenge-token</code> в папке пакета (нажмите на токен, чтобы скопировать):
 
-            {result.Token}
+            <code>{H(result.Token)}</code>
 
-            4. Отправьте находки: {(lang == "python" ? "python3 verify.py --submit" : "node verify.mjs --submit")}
+            4. Отправьте находки: <code>{H(submit)}</code>
 
-            {mode} Токен личный: новый /challenge выдает новый, старый перестает работать.
+            {H(mode)} Токен личный: новый /challenge выдает новый, старый перестает работать.
 
             Пошаговая инструкция: https://teamleads.kz/challenge/how/
-            """, keyboard), ct);
+            """, keyboard, ParseMode: "HTML"), ct);
     }
 
     // The deep link target for /itogi asked in a group (t.me/<bot>?start=itogi).

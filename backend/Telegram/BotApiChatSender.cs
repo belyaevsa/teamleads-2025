@@ -15,7 +15,7 @@ public sealed class BotApiChatSender(TelegramClient tg) : IChatSender
         Outcome(await tg.SendMessageAsync(
             message.ChatId, message.Text, Markup(message.ReplyMarkupJson),
             replyToMessageId: message.ReplyToMessageId,
-            disablePreview: message.DisablePreview, ct: ct));
+            disablePreview: message.DisablePreview, parseMode: message.ParseMode, ct: ct));
 
     public async Task<SendOutcome> EditMessageTextAsync(ChatEdit edit, CancellationToken ct) =>
         Outcome(await tg.EditMessageTextAsync(
