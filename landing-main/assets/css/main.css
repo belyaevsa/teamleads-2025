@@ -5090,3 +5090,6 @@ button.topic-node:focus-visible,
 
 /* agent challenge: live counter under the title */
 .challenge-live { margin: 0 0 16px; font-size: 15px; color: var(--color-text-muted, #5b6b73); }
+
+/* two year-review cards in a row (2026, then 2025) */
+.year-review-card + .year-review-card { margin-top: 12px; }
