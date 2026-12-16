@@ -1,8 +1,8 @@
 {{ define "main" }}
 {{- /* Official results of an agent challenge, from GET /api/challenge/<slug>/results (404 until published).
        Only names members chose (/challenge name) are shown; everyone else is counted. */ -}}
-<section class="report-hero">
-    <div class="container">
+<section class="report-hero challenge-page">
+    <div class="container report-container">
         <a href="{{ "/challenge/" | relURL }}" class="report-back">
             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -14,7 +14,7 @@
     </div>
 </section>
 
-<section class="report-content">
+<section class="report-content challenge-page">
     <div class="container report-container">
         <div class="article-body" id="challenge-results" data-slug="{{ .Params.slug | default "patch-01" }}">
             <p class="challenge-live">Загружаю результаты…</p>

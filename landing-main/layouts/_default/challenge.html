@@ -1,8 +1,8 @@
 {{ define "main" }}
 {{- /* Agent challenge page. The packs are served from /challenges/; the token and the scoring live in the
        backend (POST /api/challenge/<slug>/submit), the answer keys in a private repo. */ -}}
-<section class="report-hero">
-    <div class="container">
+<section class="report-hero challenge-page">
+    <div class="container report-container">
         <a href="/" class="report-back">
             <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -22,7 +22,7 @@
     </div>
 </section>
 
-<section class="report-content">
+<section class="report-content challenge-page">
     <div class="container report-container">
         <div class="anon-guarantee">
             {{- range .Params.facts }}
@@ -47,9 +47,12 @@
   function load() {
     fetch("/api/challenge/" + el.dataset.challengeStats + "/stats").then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
       if (!s) return;
-      var parts = [s.participants + " " + plural(s.participants, "участник отправил", "участника отправили", "участников отправили") + " находки",
-                   s.packs + " " + plural(s.packs, "пакет выдан", "пакета выдано", "пакетов выдано")];
-      if (s.cleared !== null && s.cleared !== undefined) parts.push(s.cleared + " " + plural(s.cleared, "нашел", "нашли", "нашли") + " все дефекты без ложных находок");
+      // only what is above zero: an empty counter reads as dead, not as "just started"
+      var parts = [];
+      if (s.packs > 0) parts.push(plural(s.packs, "выдан", "выдано", "выдано") + " " + s.packs + " " + plural(s.packs, "пакет", "пакета", "пакетов"));
+      if (s.participants > 0) parts.push(s.participants + " " + plural(s.participants, "участник отправил", "участника отправили", "участников отправили") + " находки");
+      if (s.cleared) parts.push(s.cleared + " " + plural(s.cleared, "нашел", "нашли", "нашли") + " все дефекты без ложных находок");
+      if (!parts.length) return;
       el.textContent = (s.mode === "closed" ? "Раунд закрыт: " : "Сейчас: ") + parts.join(" · ");
       el.hidden = false;
     }).catch(function () {});

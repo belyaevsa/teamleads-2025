@@ -5093,3 +5093,12 @@ button.topic-node:focus-visible,
 
 /* two year-review cards in a row (2026, then 2025) */
 .year-review-card + .year-review-card { margin-top: 12px; }
+
+/* agent challenge pages: one centered column for the hero and the body, three facts in a row, framed commands */
+.challenge-page .report-container { margin-left: auto; margin-right: auto; }
+.challenge-page .anon-guarantee { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); margin-bottom: var(--space-2xl); }
+.challenge-page .anon-guarantee-item { padding: var(--space-md) var(--space-lg); }
+.challenge-page .article-body pre { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: var(--radius-md, 8px); padding: 14px 16px; overflow-x: auto; font-size: 0.875rem; line-height: 1.55; margin: 0 0 var(--space-lg); }
+.challenge-page .article-body pre code { background: none; padding: 0; font-size: inherit; }
+.challenge-page .btn + .btn { margin-left: 8px; }
+@media (max-width: 760px) { .challenge-page .anon-guarantee { grid-template-columns: 1fr; } .challenge-page .btn + .btn { margin-left: 0; margin-top: 8px; } }
