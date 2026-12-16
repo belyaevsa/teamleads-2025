@@ -1,0 +1,99 @@
+{{/* «Ядро сообщества»: anonymous reply network (canvas, landing.js) + numbers from data/core.json.
+     Context: dict "c" core.json "s" story.core "people" core_people.json */}}
+{{ $c := .c }}{{ $s := .s }}
+{{ $a := index $c "2025" }}{{ $b := index $c "2026" }}
+{{ $pct := dict }}
+{{ range $k, $v := dict "a" $a.top4_share "b" $b.top4_share }}
+  {{ $p := mul 100 $v }}
+  {{ $txt := lang.FormatNumber 1 $p }}{{ $dec := 1 }}
+  {{ if lt (math.Abs (sub $p (math.Round $p))) 0.05 }}{{ $txt = lang.FormatNumber 0 $p }}{{ $dec = 0 }}{{ end }}
+  {{ $pct = merge $pct (dict $k (dict "txt" $txt "dec" $dec "v" (printf "%.1f" $p))) }}
+{{ end }}
+{{/* monthly core: peak months and the latest month */}}
+{{ $mc := $c.monthly_core }}
+{{ $peak := 0 }}{{ range $mc }}{{ if gt .core $peak }}{{ $peak = .core }}{{ end }}{{ end }}
+{{ $peakMonths := slice }}
+{{ range $mc }}{{ if eq .core $peak }}{{ $mi := sub (int (strings.TrimLeft "0" (index (split .key "-") 1))) 1 }}{{ $peakMonths = $peakMonths | append (index $s.month_in $mi) }}{{ end }}{{ end }}
+{{ $last := index $mc (sub (len $mc) 1) }}
+{{ $lastIn := index $s.month_in (sub (int (strings.TrimLeft "0" (index (split $last.key "-") 1))) 1) }}
+{{ $peakText := delimit $peakMonths ", " " и " }}
+{{ $r := dict
+  "{kcore_2025}" (string $a.kcore_size) "{kcore_2026}" (string $b.kcore_size) "{kcore_kept}" (string $c.kcore_kept_from_2025)
+  "{k5_2025}" (string $a.kcore5_size) "{k5_2026}" (string $b.kcore5_size)
+  "{avg_2025}" (lang.FormatNumber 1 $a.avg_partners) "{avg_2026}" (lang.FormatNumber 1 $b.avg_partners)
+  "{half_2025}" (string $a.half_of_interactions_people) "{half_2026}" (string $b.half_of_interactions_people)
+  "{top4_2025}" $pct.a.txt "{top4_2026}" $pct.b.txt "{top4_kept}" (string $c.top4_kept_from_2025)
+  "{core_peak}" (string $peak) "{core_peak_months}" $peakText "{core_last}" (string $last.core) "{core_last_month}" $lastIn
+}}
+<section class="wrap core" id="core">
+  <h2 class="rv">{{ $s.title }}</h2>
+  <p class="lead rv">{{ $s.lead }}</p>
+  <div class="core-grid">
+    <figure class="net rv" id="net" data-src="/data/network.json" data-forms-people="{{ delimit $s.forms_people "," }}" data-forms-pairs="{{ delimit $s.forms_pairs "," }}" data-core-label="{{ $s.core_label }}" data-other-label="{{ $s.other_label }}" data-size-label="{{ $s.size_label }}">
+      <div class="seg" role="group" aria-label="{{ $s.switch_label }}">
+        <button type="button" data-year="2025" aria-pressed="false">2025</button>
+        <button type="button" data-year="2026" aria-pressed="true">2026</button>
+      </div>
+      <div class="net-stage">
+        <canvas role="img" aria-label="{{ $s.graph_aria }}"></canvas>
+      </div>
+      <p class="net-legend"><span class="lg-core">{{ $s.legend_core }}</span><span class="lg-other">{{ $s.legend_other }}</span><span class="lg-size">{{ $s.legend_size }}</span></p>
+      <figcaption><span id="net-cap">{{ $s.graph_caption }}</span></figcaption>
+      <details class="table-view"><summary>Таблица</summary>
+        <table>
+          <tr><th></th><th>2025</th><th>2026</th></tr>
+          <tr><td>{{ $s.t_people }}</td><td>{{ $a.network_people }}</td><td>{{ $b.network_people }}</td></tr>
+          <tr><td>{{ $s.t_pairs }}</td><td>{{ $a.network_pairs }}</td><td>{{ $b.network_pairs }}</td></tr>
+          <tr><td>{{ $s.t_kcore }}</td><td>{{ $a.kcore_size }}</td><td>{{ $b.kcore_size }}</td></tr>
+          <tr><td>{{ $s.t_k5 }}</td><td>{{ $a.kcore5_size }}</td><td>{{ $b.kcore5_size }}</td></tr>
+          <tr><td>{{ $s.t_avg }}</td><td>{{ lang.FormatNumber 1 $a.avg_partners }}</td><td>{{ lang.FormatNumber 1 $b.avg_partners }}</td></tr>
+          <tr><td>{{ $s.t_top4 }}</td><td>{{ $pct.a.txt }}%</td><td>{{ $pct.b.txt }}%</td></tr>
+          <tr><td>{{ $s.t_half }}</td><td>{{ $a.half_of_interactions_people }}</td><td>{{ $b.half_of_interactions_people }}</td></tr>
+        </table>
+      </details>
+    </figure>
+    <div class="core-side">
+      <div class="core-tiles">
+        {{ range $i, $t := $s.tiles }}
+          {{ $v := "" }}{{ $dec := 0 }}{{ $unit := "" }}
+          {{ if eq $t.key "kcore" }}{{ $v = $b.kcore_size }}{{ else if eq $t.key "k5" }}{{ $v = $b.kcore5_size }}{{ else if eq $t.key "half" }}{{ $v = $b.half_of_interactions_people }}{{ else if eq $t.key "top4" }}{{ $v = $pct.b.v }}{{ $dec = $pct.b.dec }}{{ $unit = "%" }}{{ end }}
+          {{ $sub := $t.sub }}{{ range $k, $rv := $r }}{{ $sub = replace $sub $k $rv }}{{ end }}
+          <div class="tile rv" style="--i:{{ $i }}">
+            <b><span data-count="{{ $v }}"{{ if $dec }} data-dec="1"{{ end }}>{{ if eq $t.key "top4" }}{{ $pct.b.txt }}{{ else }}{{ $v }}{{ end }}</span>{{ $unit }}</b>
+            <span>{{ $t.label }}</span>
+            <small>{{ $sub }}</small>
+          </div>
+        {{ end }}
+      </div>
+      <div class="core-text rv">
+        {{ range $s.points }}{{ $p := . }}{{ range $k, $rv := $r }}{{ $p = replace $p $k $rv }}{{ end }}<p>{{ $p }}</p>{{ end }}
+        <p class="risk">{{ $s.risk }}</p>
+      </div>
+    </div>
+  </div>
+  {{ with .people }}
+  {{ $both := slice }}{{ $new := slice }}{{ $was := slice }}
+  {{ range . }}{{ if eq (len .years) 2 }}{{ $both = $both | append . }}{{ else if eq (int (index .years 0)) 2026 }}{{ $new = $new | append . }}{{ else }}{{ $was = $was | append . }}{{ end }}{{ end }}
+  <div class="people rv" id="core-people">
+    <h3>{{ $s.people_title }}</h3>
+    <p class="people-lead">{{ $s.people_lead }}</p>
+    {{ range (slice (dict "t" $s.people_both "l" $both) (dict "t" $s.people_new "l" $new) (dict "t" $s.people_was "l" $was)) }}
+      {{ if .l }}
+      <div class="pgroup">
+        <h4>{{ .t }} <span>{{ len .l }}</span></h4>
+        <ul>
+          {{ range .l }}
+            {{ $img := printf "img/core/%s.webp" .id }}
+            {{ $ini := slice }}{{ range first 2 (split (replaceRE `[^\p{L}\s]` "" .name) " ") }}{{ with . }}{{ $ini = $ini | append (substr . 0 1) }}{{ end }}{{ end }}
+            <li class="person" tabindex="0" data-id="{{ .id }}" data-years="{{ delimit .years " " }}"{{ with .bio }} data-bio="{{ . }}"{{ end }}{{ with .since }} data-since="{{ . }}"{{ end }}{{ with .topics }} data-topics="{{ delimit . "|" }}"{{ end }}>
+              {{ if fileExists (printf "static/%s" $img) }}<img src="/{{ $img }}" alt="" width="48" height="48" loading="lazy" decoding="async">{{ else }}<span class="ini" aria-hidden="true">{{ upper (delimit $ini "") }}</span>{{ end }}
+              <span class="pname">{{ .name }}</span>
+            </li>
+          {{ end }}
+        </ul>
+      </div>
+      {{ end }}
+    {{ end }}
+  </div>
+  {{ end }}
+</section>

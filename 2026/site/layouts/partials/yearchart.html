@@ -1,0 +1,76 @@
+{{/* Interactive year chart. Build time draws the first metric as SVG (works without JS);
+     landing.js switches metrics by moving each bar with transform: translateY.
+     dict "months" <list with core merged> "cfg" story.year_chart "acts" story.acts "until" "15 декабря" */}}
+{{ $months := .months }}
+{{ $cfg := .cfg }}
+{{ $m0 := index $cfg.metrics 0 }}
+{{ $W := 720 }}{{ $H := 250 }}{{ $top := 36 }}{{ $pad := 44 }}
+{{ $Hp := sub $H $top }}
+{{ $n := len $months }}
+{{ $step := div (float (sub $W $pad)) $n }}
+{{ $bw := mul $step 0.62 }}
+{{ $max := 0 }}{{ $hi := 0 }}
+{{ range $i, $m := $months }}{{ $v := index $m $m0.field }}{{ if gt $v $max }}{{ $max = $v }}{{ $hi = $i }}{{ end }}{{ end }}
+{{ $mag := math.Pow 10 (math.Floor (div (math.Log $max) (math.Log 10))) }}
+{{ $nice := mul 10 $mag }}{{ $found := false }}
+{{ range slice 1 1.2 1.4 1.5 1.6 2 2.5 3 3.5 4 5 6 7 8 10 }}{{ $cand := math.Round (mul . $mag) }}{{ if and (not $found) (ge $cand $max) (eq (mod (int $cand) 2) 0) }}{{ $nice = $cand }}{{ $found = true }}{{ end }}{{ end }}
+{{ $sel := index $months $hi }}
+<div class="yc" id="yc" data-h="{{ $H }}" data-top="{{ $top }}" data-sel="{{ $hi }}">
+  <div class="seg" role="group" aria-label="{{ $cfg.switch_label }}">
+    {{ range $i, $m := $cfg.metrics }}<button type="button" data-metric="{{ $i }}" aria-pressed="{{ if eq $i 0 }}true{{ else }}false{{ end }}">{{ $m.button }}</button>{{ end }}
+  </div>
+  <div class="yc-body">
+    <figure class="chart">
+      <svg viewBox="0 0 {{ $W }} {{ add $H 30 }}" role="group" aria-label="{{ $cfg.aria }}">
+        <defs><clipPath id="yc-clip"><rect x="0" y="0" width="{{ $W }}" height="{{ $H }}"></rect></clipPath></defs>
+        {{ range $i, $a := .acts }}
+          {{ $start := -1 }}{{ $end := -1 }}
+          {{ range $j, $m := $months }}
+            {{ if and (ge $m.key (index $a.range 0)) (le $m.key (index $a.range 1)) }}{{ if lt $start 0 }}{{ $start = $j }}{{ end }}{{ $end = $j }}{{ end }}
+          {{ end }}
+          {{ if ge $start 0 }}
+            <rect class="band band-{{ $i }}" x="{{ add $pad (mul $step $start) }}" y="0" width="{{ mul $step (add (sub $end $start) 1) }}" height="{{ $H }}"></rect>
+            <text class="band-label" x="{{ add (add $pad (mul $step $start)) 6 }}" y="16">{{ $a.season }}</text>
+          {{ end }}
+        {{ end }}
+        <g class="yc-grid">
+          <line x1="{{ $pad }}" x2="{{ $W }}" y1="{{ add $top (div $Hp 2) }}" y2="{{ add $top (div $Hp 2) }}"></line>
+          <line x1="{{ $pad }}" x2="{{ $W }}" y1="{{ $top }}" y2="{{ $top }}"></line>
+          <text class="tick" x="{{ sub $pad 8 }}" y="{{ add (add $top (div $Hp 2)) 4 }}" text-anchor="end">{{ lang.FormatNumber 0 (div $nice 2) }}</text>
+          <text class="tick" x="{{ sub $pad 8 }}" y="{{ add $top 4 }}" text-anchor="end">{{ lang.FormatNumber 0 $nice }}</text>
+        </g>
+        <line class="axis" x1="{{ $pad }}" x2="{{ $W }}" y1="{{ $H }}" y2="{{ $H }}"></line>
+        {{ range $i, $m := $months }}
+          {{ $v := index $m $m0.field }}
+          {{ $x := add (add $pad (mul $step $i)) (div (sub $step $bw) 2) }}
+          {{ $dy := mul $Hp (sub 1 (div (float $v) $nice)) }}
+          <g class="yc-m{{ if eq $i $hi }} hi sel{{ end }}" data-i="{{ $i }}" tabindex="{{ if eq $i $hi }}0{{ else }}-1{{ end }}" role="button" aria-label="{{ index $cfg.month_names $i }}: {{ lang.FormatNumber 0 $v }}">
+            <rect class="hit" x="{{ add $pad (mul $step $i) }}" y="0" width="{{ $step }}" height="{{ add $H 30 }}" rx="8"></rect>
+            <g clip-path="url(#yc-clip)">
+              <g class="yc-bar" style="transform:translateY({{ printf "%.1f" $dy }}px);--i:{{ $i }}">
+                <path d="M{{ printf "%.1f" $x }},{{ add $H 8 }} V{{ add $top 4 }} q0,-4 4,-4 h{{ printf "%.1f" (sub $bw 8) }} q4,0 4,4 V{{ add $H 8 }} Z"></path>
+                <text class="val" x="{{ printf "%.1f" (add $x (div $bw 2)) }}" y="{{ sub $top 8 }}" text-anchor="middle">{{ lang.FormatNumber 0 $v }}</text>
+              </g>
+            </g>
+            <text class="tick" x="{{ printf "%.1f" (add $x (div $bw 2)) }}" y="{{ add $H 20 }}" text-anchor="middle">{{ $m.label }}</text>
+          </g>
+        {{ end }}
+      </svg>
+      <figcaption><span id="yc-cap">{{ $m0.caption }}</span> <span class="muted">{{ $cfg.partial_note }} {{ .until }}.</span></figcaption>
+    </figure>
+    <aside class="yc-detail" id="yc-detail" aria-live="polite">
+      <p class="kicker" data-k="title">{{ index $cfg.month_names $hi }} 2026</p>
+      <dl>
+        {{ range $i, $m := $cfg.metrics }}<div{{ if eq $i 0 }} class="cur"{{ end }}><dt>{{ $m.label }}</dt><dd data-k="{{ $m.field }}">{{ lang.FormatNumber 0 (index $sel $m.field) }}</dd></div>{{ end }}
+        <div><dt>{{ $cfg.new_label }}</dt><dd data-k="new_authors">{{ $sel.new_authors }}</dd></div>
+      </dl>
+      <p class="muted small yc-hint">{{ $cfg.hint }}</p>
+    </aside>
+  </div>
+  <details class="table-view"><summary>Таблица</summary>
+    <table>
+      <tr><th>Месяц</th>{{ range $cfg.metrics }}<th>{{ .button }}</th>{{ end }}<th>{{ $cfg.new_label }}</th></tr>
+      {{ range $months }}{{ $row := . }}<tr><td>{{ .label }}</td>{{ range $cfg.metrics }}<td>{{ lang.FormatNumber 0 (index $row .field) }}</td>{{ end }}<td>{{ .new_authors }}</td></tr>{{ end }}
+    </table>
+  </details>
+</div>

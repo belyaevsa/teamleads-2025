@@ -1,0 +1,114 @@
+{{/* «Как мы взрослели»: 2025 → 2026 from data/maturity.json (aggregates of the model's message labels).
+     Context: dict "d" maturity.json "s" story.maturity "months" story.year_chart.month_names */}}
+{{ $d := .d }}{{ $s := .s }}{{ $mn := .months }}
+{{ $a := index $d.years "2025" }}{{ $b := index $d.years "2026" }}
+{{/* one value of a tile or chart: shares as percent, per-1000 rates, plain counts */}}
+{{ $val := dict }}
+{{ range $y, $v := dict "2025" $a "2026" $b }}
+  {{ $val = merge $val (dict $y (dict
+    "reasoned" (mul 100 $v.reasoned) "experience" (mul 100 $v.experience) "answered_24h" (mul 100 $v.answered_24h)
+    "newcomers_answered" (mul 100 $v.newcomers_answered) "helpers" $v.helpers
+    "jab" $v.per_1000.jab "swear" $v.per_1000.swear)) }}
+{{ end }}
+{{ $ai := $d.ai_group }}
+{{ $r := dict
+  "{reasoned_2025}" (lang.FormatNumber 0 (index $val "2025").reasoned) "{reasoned_2026}" (lang.FormatNumber 0 (index $val "2026").reasoned)
+  "{answered_2025}" (lang.FormatNumber 0 (index $val "2025").answered_24h) "{answered_2026}" (lang.FormatNumber 0 (index $val "2026").answered_24h)
+  "{newc_2025}" (lang.FormatNumber 0 (index $val "2025").newcomers_answered) "{newc_2026}" (lang.FormatNumber 0 (index $val "2026").newcomers_answered)
+  "{jab_one_in}" (lang.FormatNumber 0 (div 1000 (index $val "2026").jab))
+  "{ai_2025}" (lang.FormatNumber 0 (mul 100 (index $ai "2025"))) "{ai_2026}" (lang.FormatNumber 0 (mul 100 (index $ai "2026")))
+}}
+<section class="wrap maturity" id="maturity">
+  <h2 class="rv">{{ $s.title }}</h2>
+  <p class="lead rv">{{ $s.lead }}</p>
+
+  <div class="mt-tiles">
+    {{ range $i, $t := $s.tiles }}
+      {{ $x := index (index $val "2025") $t.key }}{{ $y := index (index $val "2026") $t.key }}
+      {{ $dec := cond (and (eq $t.unit "") (lt $y 20) (ne $t.key "helpers")) 1 0 }}
+      {{ $delta := sub $y $x }}
+      {{/* a change smaller than 5% of last year's value (or 20% for the rare jabs) is "about the same" */}}
+      {{ $noise := mul (math.Abs $x) (cond (eq $t.key "jab") 0.2 0.05) }}
+      {{ $dir := cond (le (math.Abs $delta) $noise) "same" (cond (gt $delta 0) "up" "down") }}
+      {{ $mood := cond (eq $dir "same") "same" (cond (eq $dir $t.good) "better" "worse") }}
+      <div class="mt-tile rv {{ $mood }}" style="--i:{{ $i }}">
+        <b>{{ lang.FormatNumber $dec $y }}{{ $t.unit }}</b>
+        <span>{{ $t.label }}</span>
+        <small><i aria-hidden="true">{{ cond (eq $dir "same") "≈" (cond (eq $dir "up") "↑" "↓") }}</i> в 2025 – {{ lang.FormatNumber $dec $x }}{{ $t.unit }}{{ with $t.sub }} · {{ . }}{{ end }}</small>
+      </div>
+    {{ end }}
+  </div>
+
+  <h3 class="mt-h rv">{{ $s.charts_title }}</h3>
+  <div class="mt-charts">
+    {{ range $s.charts }}
+      {{ $c := . }}{{ $W := 320 }}{{ $H := 120 }}{{ $L := 30 }}{{ $T := 10 }}
+      {{ $n := len $d.months }}{{ $step := div (float (sub $W $L)) (sub $n 1) }}
+      {{ $pts := slice }}{{ $dots := slice }}
+      {{ range $i, $m := $d.months }}
+        {{ $v := 0.0 }}
+        {{ if eq $c.key "jab" }}{{ $v = $m.per_1000.jab }}{{ else }}{{ $v = mul 100 (index $m $c.key) }}{{ end }}
+        {{ $x := add $L (mul $step $i) }}{{ $yy := add $T (mul (sub $H $T) (sub 1 (div $v (float $c.max)))) }}
+        {{ $pts = $pts | append (printf "%.1f,%.1f" $x $yy) }}
+        {{ $mi := sub (int (strings.TrimLeft "0" (index (split $m.month "-") 1))) 1 }}
+        {{ $dots = $dots | append (dict "x" $x "y" $yy "tip" (printf "%s %s: %s%s" (index $mn $mi) (index (split $m.month "-") 0) (lang.FormatNumber 1 $v) $c.unit)) }}
+      {{ end }}
+      <figure class="mt-chart rv">
+        <figcaption>{{ $c.title }}</figcaption>
+        <svg viewBox="0 0 {{ $W }} {{ add $H 22 }}" role="img" aria-label="{{ $c.title }} по месяцам 2025–2026">
+          <line class="mt-grid" x1="{{ $L }}" x2="{{ $W }}" y1="{{ $T }}" y2="{{ $T }}"></line>
+          <line class="mt-axis" x1="{{ $L }}" x2="{{ $W }}" y1="{{ $H }}" y2="{{ $H }}"></line>
+          <text class="mt-tick" x="{{ sub $L 6 }}" y="{{ add $T 4 }}" text-anchor="end">{{ $c.max }}</text>
+          <text class="mt-tick" x="{{ sub $L 6 }}" y="{{ add $H 4 }}" text-anchor="end">0</text>
+          {{ $mid := add $L (mul $step 11.5) }}
+          <line class="mt-year" x1="{{ $mid }}" x2="{{ $mid }}" y1="{{ $T }}" y2="{{ $H }}"></line>
+          <text class="mt-tick" x="{{ add $L (mul $step 5.5) }}" y="{{ add $H 18 }}" text-anchor="middle">2025</text>
+          <text class="mt-tick" x="{{ add $L (mul $step 17) }}" y="{{ add $H 18 }}" text-anchor="middle">2026</text>
+          <polyline class="mt-line" points="{{ delimit $pts " " }}"></polyline>
+          {{ range $dots }}<circle class="mt-dot" cx="{{ printf "%.1f" .x }}" cy="{{ printf "%.1f" .y }}" r="6" data-tip="{{ .tip }}" tabindex="-1"></circle>{{ end }}
+        </svg>
+      </figure>
+    {{ end }}
+  </div>
+
+  <details class="table-view mt-table"><summary>Таблица</summary>
+    <table>
+      <tr><th>Месяц</th>{{ range $s.charts }}<th>{{ .title }}</th>{{ end }}</tr>
+      {{ range $d.months }}{{ $m := . }}<tr><td>{{ $m.month }}</td>{{ range $s.charts }}<td>{{ if eq .key "jab" }}{{ lang.FormatNumber 1 $m.per_1000.jab }}{{ else }}{{ lang.FormatNumber 1 (mul 100 (index $m .key)) }}%{{ end }}</td>{{ end }}</tr>{{ end }}
+    </table>
+  </details>
+
+  <h3 class="mt-h rv">{{ $s.topics_title }}</h3>
+  <p class="mt-note rv">{{ $s.topics_lead }}</p>
+  {{ $ty := $d.topics_years }}{{ $t25 := index $ty "2025" }}{{ $t26 := index $ty "2026" }}
+  {{ $rows := slice (dict "name" $s.topics_ai "a" (index $ai "2025") "b" (index $ai "2026") "hl" true) }}
+  {{ $ids := slice }}{{ range $k, $v := $t26 }}{{ $ids = $ids | append (dict "k" $k "m" (math.Max $v (index $t25 $k | default 0))) }}{{ end }}
+  {{ range first $s.topics_top (sort $ids "m" "desc") }}
+    {{ $rows = $rows | append (dict "name" (index $d.topic_names .k) "a" (index $t25 .k | default 0) "b" (index $t26 .k) "hl" false) }}
+  {{ end }}
+  {{ $top := 0.0 }}{{ range $rows }}{{ $top = math.Max $top (math.Max .a .b) }}{{ end }}
+  <div class="mt-topics rv">
+    <p class="mt-legend"><span class="lg-a">2025</span><span class="lg-b">2026</span></p>
+    {{ range $rows }}
+      <div class="mt-row{{ if .hl }} hl{{ end }}">
+        <span class="mt-name">{{ .name }}</span>
+        <span class="mt-bars">
+          <i class="a" style="--w:{{ printf "%.1f" (mul 100 (div .a $top)) }}%" data-tip="2025: {{ lang.FormatNumber 1 (mul 100 .a) }}%"></i>
+          <i class="b" style="--w:{{ printf "%.1f" (mul 100 (div .b $top)) }}%" data-tip="2026: {{ lang.FormatNumber 1 (mul 100 .b) }}%"></i>
+        </span>
+        <span class="mt-v">{{ lang.FormatNumber 1 (mul 100 .a) }} → <b>{{ lang.FormatNumber 1 (mul 100 .b) }}%</b></span>
+      </div>
+    {{ end }}
+  </div>
+
+  <div class="mt-text">
+    <div class="rv">
+      <h3 class="mt-h">{{ $s.meaning_title }}</h3>
+      {{ range $s.meaning }}{{ $p := . }}{{ range $k, $v := $r }}{{ $p = replace $p $k $v }}{{ end }}<p>{{ $p }}</p>{{ end }}
+    </div>
+    <details class="mt-method rv">
+      <summary>{{ $s.method_title }}</summary>
+      {{ range $s.method }}<p>{{ . }}</p>{{ end }}
+    </details>
+  </div>
+</section>

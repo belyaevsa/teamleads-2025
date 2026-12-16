@@ -1,0 +1,11 @@
+baseURL = 'https://2026.teamleads.kz/'
+locale = 'ru-RU'
+defaultContentLanguage = 'ru'
+title = 'Тимлид не кодит – итоги 2026'
+enableRobotsTXT = true
+disableKinds = ['taxonomy', 'term', 'RSS']
+
+[params]
+  description = '588 участников, 44 тысячи сообщений, 200 голосов, 18 встреч: как сообщество тимлидов Казахстана прожило 2026 год'
+  bot = 'temlead_helper_bot'
+  api = '/api'

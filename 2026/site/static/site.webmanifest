@@ -1,0 +1,12 @@
+{
+  "name": "Тимлид не кодит – итоги 2026",
+  "short_name": "Итоги 2026",
+  "icons": [
+    {"src": "/favicon-192x192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/favicon-512x512.png", "sizes": "512x512", "type": "image/png"}
+  ],
+  "theme_color": "#12222B",
+  "background_color": "#12222B",
+  "display": "standalone",
+  "start_url": "/"
+}

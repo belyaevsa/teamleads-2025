@@ -1,0 +1,116 @@
+{
+ "2025": {
+  "messages": 28189,
+  "authors": 141,
+  "reply_interactions": 13654,
+  "network_people": 128,
+  "network_pairs": 581,
+  "top4_share": 0.85,
+  "top10_share": 0.967,
+  "half_of_interactions_people": 2,
+  "kcore_max": 12,
+  "kcore_size": 18,
+  "kcore5_size": 53,
+  "density": 0.071,
+  "avg_partners": 9.1
+ },
+ "2026": {
+  "messages": 44214,
+  "authors": 200,
+  "reply_interactions": 22852,
+  "network_people": 162,
+  "network_pairs": 795,
+  "top4_share": 0.835,
+  "top10_share": 0.952,
+  "half_of_interactions_people": 2,
+  "kcore_max": 16,
+  "kcore_size": 23,
+  "kcore5_size": 73,
+  "density": 0.061,
+  "avg_partners": 9.8
+ },
+ "monthly_core": [
+  {
+   "key": "2026-01",
+   "core": 13,
+   "kept": 0,
+   "new": 13
+  },
+  {
+   "key": "2026-02",
+   "core": 14,
+   "kept": 10,
+   "new": 4
+  },
+  {
+   "key": "2026-03",
+   "core": 15,
+   "kept": 7,
+   "new": 8
+  },
+  {
+   "key": "2026-04",
+   "core": 23,
+   "kept": 13,
+   "new": 10
+  },
+  {
+   "key": "2026-05",
+   "core": 23,
+   "kept": 18,
+   "new": 5
+  },
+  {
+   "key": "2026-06",
+   "core": 21,
+   "kept": 18,
+   "new": 3
+  },
+  {
+   "key": "2026-07",
+   "core": 18,
+   "kept": 16,
+   "new": 2
+  },
+  {
+   "key": "2026-08",
+   "core": 17,
+   "kept": 14,
+   "new": 3
+  },
+  {
+   "key": "2026-09",
+   "core": 15,
+   "kept": 11,
+   "new": 4
+  },
+  {
+   "key": "2026-10",
+   "core": 15,
+   "kept": 10,
+   "new": 5
+  },
+  {
+   "key": "2026-11",
+   "core": 13,
+   "kept": 9,
+   "new": 4
+  },
+  {
+   "key": "2026-12",
+   "core": 11,
+   "kept": 9,
+   "new": 2
+  }
+ ],
+ "top4_kept_from_2025": 2,
+ "kcore_kept_from_2025": 13,
+ "kcore_2025_size": 18,
+ "roles_2026": {
+  "Коннектор": 2,
+  "Хаб": 1,
+  "Влиятель": 8,
+  "Усилитель": 2,
+  "Собеседник": 2
+ }
+}

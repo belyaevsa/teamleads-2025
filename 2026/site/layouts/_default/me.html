@@ -1,0 +1,9 @@
+{{ define "head" }}<link rel="stylesheet" href="{{ partial "v.html" "/css/recap.css" }}"><script src="https://telegram.org/js/telegram-web-app.js"></script>{{ end }}
+{{ define "bodyclass" }}app{{ end }}
+{{ define "main" }}
+<main class="recap" id="recap" data-mode="me" data-api="{{ site.Params.api }}" data-bot="{{ site.Params.bot }}">
+  <p class="loading">{{ hugo.Data.story.me.intro }}</p>
+</main>
+<script type="application/json" id="recap-data">{{ dict "archetypes" hugo.Data.archetypes "members" hugo.Data.story.members "story" hugo.Data.story.me "year" hugo.Data.year.totals "until" hugo.Data.year.data_until | jsonify | safeJS }}</script>
+{{ end }}
+{{ define "scripts" }}<script src="{{ partial "v.html" "/js/recap.js" }}" defer></script>{{ end }}

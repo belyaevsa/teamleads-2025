@@ -1,0 +1,65 @@
+name: Deploy 2026 → 2026.teamleads.kz
+
+# The static «Итоги 2026» site. nginx (edu-platform: infra/nginx/2026.teamleads.kz.conf) serves
+# /opt/2026.teamleads.kz/latest and proxies /api/ and /r/<id> to the backend on the same server.
+# Runs on the same self-hosted runner as teamleads.kz and 2025 (ps-enter). One-time: the folder, owned like
+# /opt/teamleads.kz: sudo install -d -o "$(stat -c %U /opt/teamleads.kz)" /opt/2026.teamleads.kz
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '2026/site/**'
+      - '.github/workflows/deploy-2026.yml'
+
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-2026
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    env:
+      DEPLOY_ROOT: /opt/2026.teamleads.kz
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the deploy folder
+        run: |
+          if [ ! -w "$DEPLOY_ROOT" ]; then
+            echo "::error::$DEPLOY_ROOT is missing or not writable by $(whoami). Once: sudo install -d -o $(whoami) $DEPLOY_ROOT"
+            exit 1
+          fi
+
+      - name: Build Hugo site
+        working-directory: 2026/site
+        run: |
+          hugo version
+          hugo --minify --cleanDestinationDir
+
+      - name: Check the build
+        working-directory: 2026/site/public
+        run: |
+          for f in index.html me/index.html r/index.html 404.html js/recap.js js/landing.js css/site.css favicon.svg; do
+            [ -s "$f" ] || { echo "::error::missing $f in the build"; exit 1; }
+          done
+          grep -q 'name="\?robots"\? content="\?noindex' me/index.html || { echo "::error::/me/ lost its noindex"; exit 1; }
+
+      - name: Deploy
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          RELEASE_DIR="${DEPLOY_ROOT}/${SHORT_SHA}"
+
+          rm -rf "$RELEASE_DIR"          # a re-run of the same commit starts clean
+          cp -r 2026/site/public "$RELEASE_DIR"
+          ln -sfn "$RELEASE_DIR" "${DEPLOY_ROOT}/latest"
+
+          echo "Deployed $SHORT_SHA → ${DEPLOY_ROOT}/latest"
+
+      - name: Cleanup old releases (keep last 5)
+        run: |
+          cd "$DEPLOY_ROOT"
+          ls -dt */ | grep -v latest | tail -n +6 | xargs -r rm -rf

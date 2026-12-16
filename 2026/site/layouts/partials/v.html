@@ -1,0 +1,3 @@
+{{- /* An asset path with a content hash: "/js/landing.js" -> "/js/landing.js?v=1a2b3c4d".
+       nginx caches css/js for a day; the hash makes a new deploy load the new file. */ -}}
+{{- return printf "%s?v=%s" . (substr (md5 (os.ReadFile (printf "static%s" .))) 0 8) -}}

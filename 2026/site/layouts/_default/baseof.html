@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} – {{ site.Title }}{{ end }}</title>
+  <meta name="description" content="{{ site.Params.description }}">
+  {{ with .Params.robots }}<meta name="robots" content="{{ . }}">{{ end }}
+  <meta property="og:title" content="{{ site.Title }}">
+  <meta property="og:description" content="{{ site.Params.description }}">
+  <meta property="og:image" content="{{ "img/og/site.png" | absURL }}">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Тимлид не кодит">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#12222B">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" href="/fonts/Geologica-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ partial "v.html" "/css/site.css" }}">
+  {{ block "head" . }}{{ end }}
+</head>
+<body class="{{ block "bodyclass" . }}{{ end }}">
+  {{ block "main" . }}{{ end }}
+  <footer class="footer">
+    <p><a href="https://teamleads.kz">teamleads.kz</a> · <a href="https://t.me/teamleads_kz">чат сообщества</a> · <a href="https://2025.teamleads.kz">итоги 2025</a></p>
+    <p class="muted">Сообщество ведут Andrii Kurdiumov и Stanislav Belyaev.</p>
+  </footer>
+  {{ block "scripts" . }}{{ end }}
+  <script src="{{ partial "v.html" "/js/metrika.js" }}" defer></script>
+</body>
+</html>

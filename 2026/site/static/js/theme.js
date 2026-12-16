@@ -1,0 +1,19 @@
+// Light or dark for the landing, before the first paint (loaded in <head>, not deferred): the
+// visitor's choice from the switch, else the system setting. The personal story pages do not load it.
+(() => {
+  const root = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem("theme"); } catch { /* storage blocked */ }
+  const system = () => (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  const apply = (t) => { root.dataset.theme = t; document.dispatchEvent(new CustomEvent("themechange", { detail: t })); };
+  apply(saved || system());
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => { if (!saved) apply(system()); });
+  window.toggleTheme = () => {
+    const next = root.dataset.theme === "light" ? "dark" : "light";
+    saved = next;
+    try { localStorage.setItem("theme", next); } catch { /* storage blocked */ }
+    apply(next);
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = next === "light" ? "#F6F4EE" : "#12222B";
+  };
+})();

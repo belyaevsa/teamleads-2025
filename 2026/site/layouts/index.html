@@ -1,0 +1,139 @@
+{{ define "head" }}<script src="{{ partial "v.html" "/js/theme.js" }}"></script>{{ end }}
+{{ define "main" }}
+<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Светлая или темная тема"></button>
+{{ $y := hugo.Data.year }}
+{{ $s := hugo.Data.story }}
+{{ $c := hugo.Data.core }}
+{{ $t := $y.totals }}
+{{ $bot := printf "https://t.me/%s?start=itogi" site.Params.bot }}
+{{ $until := time.Format "2 January" $y.data_until }}
+
+{{/* months with the monthly core (20+ messages) merged in */}}
+{{ $months := slice }}
+{{ range $i, $m := $y.months }}
+  {{ $k := $m.key }}{{ $core := 0 }}
+  {{ range $c.monthly_core }}{{ if eq .key $k }}{{ $core = .core }}{{ end }}{{ end }}
+  {{ $members := 0 }}{{ with $s.members.monthly }}{{ if lt $i (len .) }}{{ $members = index . $i }}{{ end }}{{ end }}
+  {{ $months = $months | append (merge $m (dict "core" $core "members" $members "name" (index $s.year_chart.month_names $i))) }}
+{{ end }}
+
+<div class="progress" aria-hidden="true"><i></i></div>
+<nav class="spy" aria-label="{{ $s.nav_label }}">
+  {{ range $s.nav }}<a href="#{{ .id }}"><span>{{ .label }}</span></a>{{ end }}
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-bg" style="background-image:url(/img/scenes/hero.webp)"></div>
+  <div class="hero-in">
+    <p class="kicker">{{ $s.hero.kicker }}</p>
+    <h1>{{ $s.hero.title }}</h1>
+    <p class="lead">{{ $s.hero.lead }}</p>
+    <dl class="stats">
+      <div><dt>участников</dt><dd data-count="{{ $s.members.now }}">{{ $s.members.now }}</dd><span>было около {{ $s.members.year_ago }}</span></div>
+      <div><dt>сообщений</dt><dd data-count="{{ $t.messages }}">{{ lang.FormatNumber 0 $t.messages }}</dd><span>+{{ math.Round (mul 100 (sub (div (float $t.messages) $t.messages_2025) 1)) }}% к 2025</span></div>
+      <div><dt>голосов</dt><dd data-count="{{ $t.authors }}">{{ $t.authors }}</dd><span>было {{ $t.authors_2025 }}</span></div>
+      <div><dt>встреч</dt><dd data-count="18">18</dd><span>с 5 марта</span></div>
+    </dl>
+    <a class="btn" href="{{ $bot }}">{{ $s.hero.cta }}</a>
+    <p class="note">{{ $s.hero.cta_note }}</p>
+  </div>
+</header>
+
+<main>
+  <section class="wrap" id="year">
+    <h2 class="rv">{{ $s.year_chart.title }}</h2>
+    {{ partial "yearchart.html" (dict "months" $months "cfg" $s.year_chart "acts" $s.acts "until" $until) }}
+  </section>
+
+  {{ range $i, $a := $s.acts }}
+  {{ $msgs := 0 }}{{ $auth := slice }}
+  {{ range $y.months }}{{ if and (ge .key (index $a.range 0)) (le .key (index $a.range 1)) }}{{ $msgs = add $msgs .messages }}{{ $auth = $auth | append .authors }}{{ end }}{{ end }}
+  {{ $maxAuth := index (sort $auth "value" "desc") 0 }}
+  <section class="act act-{{ $a.id }}{{ if modBool $i 2 }}{{ else }} flip{{ end }}" id="{{ $a.id }}">
+    <div class="act-img rv"><img src="/img/scenes/{{ $a.image }}.webp" alt="" loading="lazy" decoding="async" width="1400" height="933"></div>
+    <div class="act-text rv">
+      <p class="kicker">{{ $a.season }} · {{ $a.months }}</p>
+      <h2>{{ $a.title }}</h2>
+      <p>{{ $a.text }}</p>
+      <p class="act-num"><b data-count="{{ $msgs }}">{{ lang.FormatNumber 0 $msgs }}</b> сообщений · до <b data-count="{{ $maxAuth }}">{{ $maxAuth }}</b> голосов в месяц</p>
+    </div>
+  </section>
+  {{ end }}
+
+  <section class="wrap" id="drift">
+    <h2 class="rv">{{ $s.drift.title }}</h2>
+    <p class="lead rv">{{ $s.drift.lead }}</p>
+    <div class="drift" id="drift-grid">
+      {{ range $i, $p := $y.topic_drift }}
+      <div class="drift-col rv" style="--i:{{ $i }}">
+        <h3>{{ $p.period }}</h3>
+        <ol>
+          {{ range $j, $tp := $p.topics }}
+          <li><button type="button" class="topic" data-topic="{{ $tp.id }}" aria-pressed="false" style="--j:{{ $j }}">
+            <span class="t-name">{{ $tp.title }}</span><span class="t-pct">{{ lang.FormatNumber 0 (mul 100 $tp.share) }}%</span>
+            <i class="bar" style="width:{{ math.Round (mul $tp.share 600) }}%"></i>
+          </button></li>
+          {{ end }}
+        </ol>
+      </div>
+      {{ end }}
+    </div>
+    <p class="drift-trace" id="drift-trace" aria-live="polite">{{ $s.drift.hint }}</p>
+    <p class="muted small">{{ $s.drift.note }}</p>
+  </section>
+
+  <section class="wrap" id="who">
+    <h2 class="rv">{{ $s.who.title }}</h2>
+    <p class="lead rv">{{ $s.who.lead }}</p>
+    <div class="rings">
+      <div class="ring r1 rv" style="--i:0"><b data-count="{{ $t.every_month }}">{{ $t.every_month }}</b><span>писали каждый месяц</span></div>
+      <div class="ring r2 rv" style="--i:1"><b data-count="{{ $t.regulars_4plus_months }}">{{ $t.regulars_4plus_months }}</b><span>писали больше четырех месяцев</span></div>
+      <div class="ring r3 rv" style="--i:2"><b data-count="{{ $t.new_authors }}">{{ $t.new_authors }}</b><span>новых голосов в 2026</span></div>
+      <div class="ring r4 rv" style="--i:3"><b data-count="{{ $t.stayed_from_2025 }}">{{ $t.stayed_from_2025 }}</b><span>из {{ $t.authors_2025 }} голосов 2025 года – с нами и сейчас</span></div>
+    </div>
+    <p class="muted small">Пятница – самый живой день: {{ math.Round (mul 100 $t.friday_share) }}% сообщений. Пик – {{ $t.peak_hour }}:00 по Алматы.</p>
+  </section>
+
+  {{ partial "core.html" (dict "c" $c "s" $s.core "people" hugo.Data.core_people) }}
+  {{ with hugo.Data.maturity }}{{ partial "maturity.html" (dict "d" . "s" $s.maturity "months" $s.year_chart.month_names) }}{{ end }}
+
+  <section class="wrap" id="built">
+    <h2 class="rv">{{ $s.built.title }}</h2>
+    <div class="built">
+      {{ range $i, $b := $s.built.items }}<a class="rv" style="--i:{{ $i }}" href="{{ $b.link }}"><b{{ if ge (int $b.num) 10 }} data-count="{{ $b.num }}"{{ end }}>{{ $b.num }}</b><span>{{ $b.label }}</span></a>{{ end }}
+    </div>
+  </section>
+
+  <section class="act flip honest" id="honest">
+    <div class="act-img rv"><img src="/img/scenes/honest.webp" alt="" loading="lazy" decoding="async" width="1400" height="933"></div>
+    <div class="act-text rv">
+      <h2>{{ $s.honest.title }}</h2>
+      <p class="lead">{{ $s.honest.lead }}</p>
+      <ul>
+        {{ range $s.honest.points }}
+        {{ $p := replace . "{new_authors}" (string $t.new_authors) }}
+        {{ $p = replace $p "{newcomers_4plus_months}" (string $t.newcomers_4plus_months) }}
+        {{ $p = replace $p "{newcomer_share}" (string (math.Round (mul 100 $t.newcomer_message_share))) }}
+        {{ $p = replace $p "{one_message}" (string $t.one_message) }}
+        <li>{{ $p }}</li>
+        {{ end }}
+      </ul>
+    </div>
+  </section>
+
+  <section class="act next" id="next">
+    <div class="act-img rv"><img src="/img/scenes/next-2027.webp" alt="" loading="lazy" decoding="async" width="1400" height="933"></div>
+    <div class="act-text rv">
+      <h2>{{ $s.next.title }}</h2>
+      <ul>{{ range $s.next.points }}<li>{{ . }}</li>{{ end }}</ul>
+      <a class="btn" href="{{ $bot }}">{{ $s.next.cta }}</a>
+    </div>
+  </section>
+</main>
+
+<a class="sticky-cta btn" id="sticky-cta" href="{{ $bot }}" tabindex="-1" aria-hidden="true">{{ $s.hero.cta }}</a>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<script type="application/json" id="landing-data">{{ dict "months" $months "metrics" $s.year_chart.metrics "drift" $y.topic_drift "drift_missing" $s.drift.missing "net" $s.core.caption_tpl | jsonify | safeJS }}</script>
+{{ end }}
+
+{{ define "scripts" }}<script src="{{ partial "v.html" "/js/landing.js" }}" defer></script>{{ end }}

@@ -30,7 +30,10 @@ Telegram: [@teamleads_kz](https://t.me/teamleads_kz)
 ├── dev/                   # local-only helpers (stub Telegram Bot API)
 ├── compose.yaml           # local dev stack; never used for deploys
 │
-└── 2026/
+└── 2026/                  # Year in review 2026 (2026.teamleads.kz) – see 2026/README.md
+    ├── plan/              # Design, decisions, schedule
+    ├── scripts/           # Recap pipeline: export → stats → LLM topics → upload
+    ├── site/              # Hugo site: story page, personal recap Mini App, shared cards
     └── events-reports/    # Raw meeting reports (markdown)
 ```
 

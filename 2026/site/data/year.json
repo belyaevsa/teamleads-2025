@@ -1,0 +1,320 @@
+{
+ "data_until": "2026-12-15",
+ "totals": {
+  "messages": 44214,
+  "messages_2025": 28189,
+  "authors": 200,
+  "authors_2025": 141,
+  "new_authors": 134,
+  "stayed_from_2025": 66,
+  "every_month": 9,
+  "regulars_4plus_months": 48,
+  "newcomers_4plus_months": 23,
+  "newcomer_message_share": 0.11,
+  "one_message": 67,
+  "one_month": 109,
+  "friday_share": 0.21,
+  "peak_hour": 15
+ },
+ "months": [
+  {
+   "key": "2026-01",
+   "label": "Янв",
+   "messages": 3679,
+   "authors": 39,
+   "new_authors": 10,
+   "reply_pairs": 115,
+   "top5_share": 0.77,
+   "days": 31
+  },
+  {
+   "key": "2026-02",
+   "label": "Фев",
+   "messages": 4187,
+   "authors": 38,
+   "new_authors": 8,
+   "reply_pairs": 113,
+   "top5_share": 0.7,
+   "days": 25
+  },
+  {
+   "key": "2026-03",
+   "label": "Мар",
+   "messages": 3748,
+   "authors": 52,
+   "new_authors": 14,
+   "reply_pairs": 135,
+   "top5_share": 0.76,
+   "days": 30
+  },
+  {
+   "key": "2026-04",
+   "label": "Апр",
+   "messages": 4346,
+   "authors": 55,
+   "new_authors": 18,
+   "reply_pairs": 214,
+   "top5_share": 0.63,
+   "days": 30
+  },
+  {
+   "key": "2026-05",
+   "label": "Май",
+   "messages": 6385,
+   "authors": 54,
+   "new_authors": 11,
+   "reply_pairs": 223,
+   "top5_share": 0.6,
+   "days": 31
+  },
+  {
+   "key": "2026-06",
+   "label": "Июн",
+   "messages": 4108,
+   "authors": 52,
+   "new_authors": 11,
+   "reply_pairs": 203,
+   "top5_share": 0.56,
+   "days": 29
+  },
+  {
+   "key": "2026-07",
+   "label": "Июл",
+   "messages": 4514,
+   "authors": 52,
+   "new_authors": 10,
+   "reply_pairs": 152,
+   "top5_share": 0.72,
+   "days": 31
+  },
+  {
+   "key": "2026-08",
+   "label": "Авг",
+   "messages": 3862,
+   "authors": 52,
+   "new_authors": 12,
+   "reply_pairs": 141,
+   "top5_share": 0.74,
+   "days": 31
+  },
+  {
+   "key": "2026-09",
+   "label": "Сен",
+   "messages": 1836,
+   "authors": 43,
+   "new_authors": 8,
+   "reply_pairs": 100,
+   "top5_share": 0.69,
+   "days": 29
+  },
+  {
+   "key": "2026-10",
+   "label": "Окт",
+   "messages": 3098,
+   "authors": 50,
+   "new_authors": 14,
+   "reply_pairs": 126,
+   "top5_share": 0.76,
+   "days": 31
+  },
+  {
+   "key": "2026-11",
+   "label": "Ноя",
+   "messages": 2518,
+   "authors": 49,
+   "new_authors": 9,
+   "reply_pairs": 107,
+   "top5_share": 0.73,
+   "days": 27
+  },
+  {
+   "key": "2026-12",
+   "label": "Дек",
+   "messages": 1933,
+   "authors": 42,
+   "new_authors": 9,
+   "reply_pairs": 91,
+   "top5_share": 0.78,
+   "days": 15
+  }
+ ],
+ "weekdays": [
+  6346,
+  7600,
+  8206,
+  6579,
+  9434,
+  3385,
+  2664
+ ],
+ "hours": [
+  920,
+  656,
+  344,
+  134,
+  82,
+  8,
+  11,
+  23,
+  131,
+  697,
+  1417,
+  2026,
+  3886,
+  3338,
+  3893,
+  4652,
+  4649,
+  3661,
+  3062,
+  2841,
+  2595,
+  2114,
+  1770,
+  1304
+ ],
+ "top_days": [
+  {
+   "date": "2026-05-13",
+   "messages": 890
+  },
+  {
+   "date": "2026-05-12",
+   "messages": 616
+  },
+  {
+   "date": "2026-05-19",
+   "messages": 569
+  },
+  {
+   "date": "2026-03-17",
+   "messages": 476
+  },
+  {
+   "date": "2026-07-08",
+   "messages": 476
+  }
+ ],
+ "topic_drift": [
+  {
+   "period": "Апр–май",
+   "topics": [
+    {
+     "id": "ai-industry",
+     "title": "Новости индустрии ИИ",
+     "share": 0.103
+    },
+    {
+     "id": "kz-market",
+     "title": "Казахстанский рынок и инфраструктура",
+     "share": 0.086
+    },
+    {
+     "id": "career",
+     "title": "Карьера и роли",
+     "share": 0.086
+    },
+    {
+     "id": "model-economics",
+     "title": "Экономика токенов и подписок",
+     "share": 0.069
+    },
+    {
+     "id": "agent-workflow",
+     "title": "Как работать с агентами",
+     "share": 0.069
+    }
+   ]
+  },
+  {
+   "period": "Июн–июл",
+   "topics": [
+    {
+     "id": "people-management",
+     "title": "Управление людьми и командой",
+     "share": 0.071
+    },
+    {
+     "id": "kz-market",
+     "title": "Казахстанский рынок и инфраструктура",
+     "share": 0.061
+    },
+    {
+     "id": "ai-future-of-dev",
+     "title": "Будущее профессии и ИИ",
+     "share": 0.061
+    },
+    {
+     "id": "product",
+     "title": "Продукт, ценность и деньги",
+     "share": 0.051
+    },
+    {
+     "id": "hiring",
+     "title": "Найм и собеседования",
+     "share": 0.051
+    }
+   ]
+  },
+  {
+   "period": "Авг–сен",
+   "topics": [
+    {
+     "id": "product",
+     "title": "Продукт, ценность и деньги",
+     "share": 0.073
+    },
+    {
+     "id": "community",
+     "title": "Сообщество и его культура",
+     "share": 0.073
+    },
+    {
+     "id": "model-economics",
+     "title": "Экономика токенов и подписок",
+     "share": 0.065
+    },
+    {
+     "id": "people-management",
+     "title": "Управление людьми и командой",
+     "share": 0.065
+    },
+    {
+     "id": "model-quality",
+     "title": "Качество и характер моделей",
+     "share": 0.056
+    }
+   ]
+  },
+  {
+   "period": "Окт–ноя",
+   "topics": [
+    {
+     "id": "people-management",
+     "title": "Управление людьми и командой",
+     "share": 0.098
+    },
+    {
+     "id": "architecture",
+     "title": "Архитектура и инженерные холивары",
+     "share": 0.086
+    },
+    {
+     "id": "kz-market",
+     "title": "Казахстанский рынок и инфраструктура",
+     "share": 0.061
+    },
+    {
+     "id": "career",
+     "title": "Карьера и роли",
+     "share": 0.055
+    },
+    {
+     "id": "growth",
+     "title": "Джуны, грейды и рост",
+     "share": 0.055
+    }
+   ]
+  }
+ ]
+}
