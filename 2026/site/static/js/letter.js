@@ -11,7 +11,15 @@
   // The link to last year's letter appears once this one is written.
   const prev = document.getElementById("letter-prev");
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const ready = () => { if (prev) prev.classList.add("ready"); };
+  // The letter is done (typed or skipped): show the link and the rest of the page.
+  const ready = () => {
+    if (prev) prev.classList.add("ready");
+    const root = document.documentElement;
+    if (root.classList.contains("letter-done")) return;
+    root.classList.add("letter-done");
+    // Sections were display:none, let the charts measure themselves again.
+    requestAnimationFrame(() => dispatchEvent(new Event("resize")));
+  };
   if (RM || !("IntersectionObserver" in window)) { card.classList.add("shown"); ready(); document.documentElement.classList.remove("letter-wait"); return; }
 
   const finals = ps.map((p) => p.innerHTML);

@@ -395,3 +395,13 @@ html[data-theme="light"] .hero { color: var(--paper); }
 .letter-prev a { transition: opacity .9s ease .2s, visibility 0s; }
 .letter-wait .letter-prev:not(.ready) a { opacity: 0; visibility: hidden; transition: none; }
 .letter-wait .letter-card:not(.shown) { opacity: 0; transform: translateY(28px) rotate(-.6deg); }
+
+/* everything below the letter waits until it is typed or skipped */
+.letter-wait:not(.letter-done) main > :not(#letter),
+.letter-wait:not(.letter-done) .footer,
+.letter-wait:not(.letter-done) .spy,
+.letter-wait:not(.letter-done) .sticky-cta { display: none; }
+.letter-done main > :not(#letter) { animation: after-letter .9s ease both; }
+.letter-done .footer, .letter-done .spy { animation: after-letter-fade .9s ease both; }
+@keyframes after-letter { from { opacity: 0; transform: translateY(16px); } }
+@keyframes after-letter-fade { from { opacity: 0; } }

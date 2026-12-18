@@ -21,7 +21,10 @@
 // Founder's letter: hide it (and the link under it) before the first paint, so the
 // full text does not flash before letter.js starts typing. If letter.js never
 // runs, show everything after a few seconds.
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+// The rest of the page waits for the letter too (see .letter-wait in site.css), unless the
+// visitor came by a link to a section: then everything is shown at once.
+const deepLink = /^#(?!top$|letter$)./.test(location.hash);
+if (!deepLink && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const root = document.documentElement;
   root.classList.add("letter-wait");
   setTimeout(() => { if (!document.querySelector(".letter-card.js-letter")) root.classList.remove("letter-wait"); }, 6000);
