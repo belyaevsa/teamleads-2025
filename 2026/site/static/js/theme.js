@@ -24,7 +24,10 @@
 // The rest of the page waits for the letter too (see .letter-wait in site.css), unless the
 // visitor came by a link to a section: then everything is shown at once.
 const deepLink = /^#(?!top$|letter$)./.test(location.hash);
-if (!deepLink && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+// A visitor who has already read the letter (typed to the end or «Показать целиком») gets it open.
+let letterRead = false;
+try { letterRead = localStorage.getItem("tnk2026-letter-read") === "1"; } catch (e) { /* private mode */ }
+if (!deepLink && !letterRead && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
   const root = document.documentElement;
   root.classList.add("letter-wait");
   setTimeout(() => { if (!document.querySelector(".letter-card.js-letter")) root.classList.remove("letter-wait"); }, 6000);

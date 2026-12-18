@@ -401,7 +401,11 @@ html[data-theme="light"] .hero { color: var(--paper); }
 .letter-wait:not(.letter-done) .footer,
 .letter-wait:not(.letter-done) .spy,
 .letter-wait:not(.letter-done) .sticky-cta { display: none; }
+/* room below the letter, so it can scroll into view and the page can follow the typing */
+.letter-wait:not(.letter-done) main { padding-bottom: 80vh; }
 .letter-done main > :not(#letter) { animation: after-letter .9s ease both; }
 .letter-done .footer, .letter-done .spy { animation: after-letter-fade .9s ease both; }
 @keyframes after-letter { from { opacity: 0; transform: translateY(16px); } }
 @keyframes after-letter-fade { from { opacity: 0; } }
+.letter-author > div { flex: 1 1 0; min-width: 0; }
+@media (max-width: 720px) { .letter-badge { margin: 4px 0 0 8px; } .letter-author b { line-height: 1.5; } }

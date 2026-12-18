@@ -11,6 +11,7 @@
   // The link to last year's letter appears once this one is written.
   const prev = document.getElementById("letter-prev");
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const LETTER_READ = "tnk2026-letter-read"; // same key in theme.js
   // The letter is done (typed or skipped): show the link and the rest of the page.
   const ready = () => {
     if (prev) prev.classList.add("ready");
@@ -20,7 +21,11 @@
     // Sections were display:none, let the charts measure themselves again.
     requestAnimationFrame(() => dispatchEvent(new Event("resize")));
   };
-  if (RM || !("IntersectionObserver" in window)) { card.classList.add("shown"); ready(); document.documentElement.classList.remove("letter-wait"); return; }
+  // No animation with reduced motion, or when theme.js did not hold the page back
+  // (a link to a section): the letter is just there.
+  if (RM || !("IntersectionObserver" in window) || !document.documentElement.classList.contains("letter-wait")) {
+    card.classList.add("shown"); ready(); document.documentElement.classList.remove("letter-wait"); return;
+  }
 
   const finals = ps.map((p) => p.innerHTML);
   const plain = ps.map((p) => p.textContent);
@@ -53,6 +58,8 @@
 
   const finish = () => {
     stopped = true;
+    // This visitor has read the letter (to the end or «Показать целиком»): next time it is simply open.
+    try { localStorage.setItem(LETTER_READ, "1"); } catch (e) { /* private mode */ }
     clearTimeout(timer);
     ps.forEach((p, i) => { p.innerHTML = finals[i]; p.classList.remove("typing", "todo"); p.removeAttribute("aria-hidden"); });
     sr.remove();
@@ -62,21 +69,49 @@
     ready();
   };
 
+  // Follow the cursor down the page while the letter grows. A visitor who scrolls
+  // or swipes on their own takes over; following resumes once the cursor is back in view.
+  let follow = true;
+  const takeOver = () => { follow = false; };
+  addEventListener("wheel", takeOver, { passive: true });
+  addEventListener("touchmove", takeOver, { passive: true });
+  addEventListener("keydown", (e) => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) takeOver(); });
+  let lastCheck = 0;
+  const keepInView = () => {
+    // Measuring the cursor forces a layout, so do it a few times a second, not per letter.
+    const now = performance.now();
+    if (now - lastCheck < 200 || !cursor.isConnected) return;
+    lastCheck = now;
+    const r = cursor.getBoundingClientRect(), vh = innerHeight;
+    if (!follow) {
+      if (r.top > vh * 0.3 && r.bottom < vh * 0.8) follow = true;
+      return;
+    }
+    const over = r.bottom - vh * 0.68;
+    if (over > 0) scrollBy({ top: Math.ceil(over), behavior: "smooth" });
+  };
+
   const typeInto = async (node, text) => {
     for (const ch of text) {
       if (stopped) return;
       node.data += ch;
+      keepInView();
       await wait(jitter(ch === " " ? SPACE : /[,;:–]/.test(ch) ? COMMA : /[.!?…]/.test(ch) ? STOP : CHAR));
     }
   };
 
-  const run = async () => {
-    // The sheet grows with the text, line by line.
+  // Empty the sheet at once, while it is still hidden, so the full text never flashes
+  // before the typing starts. The sheet then grows with the text, line by line.
+  const prepare = () => {
     card.classList.add("is-typing");
     card.prepend(sr);
     ps.forEach((p) => { p.textContent = ""; p.classList.add("todo"); p.setAttribute("aria-hidden", "true"); });
-    skip.hidden = false;
-    await wait(500);
+    ps[0].classList.remove("todo");
+    ps[0].append(cursor);
+  };
+
+  const run = async () => {
+    await wait(300);
     for (const p of ps) {
       if (stopped) return;
       p.classList.remove("todo");
@@ -133,8 +168,10 @@
     if (!es.some((e) => e.isIntersecting)) return;
     io.disconnect();
     card.classList.add("shown");
+    skip.hidden = false;
     setTimeout(run, 700);
   }, { threshold: 0, rootMargin: "0px 0px -25% 0px" });
   card.classList.add("js-letter");
+  prepare();
   io.observe(card);
 })();
