@@ -387,3 +387,11 @@ html[data-theme="light"] .hero { color: var(--paper); }
 .letter-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #12222B; font: 700 12px/1.4 var(--display); font-style: normal; letter-spacing: .06em; vertical-align: 2px; }
 .letter-author { flex-wrap: wrap; }
 @media (max-width: 720px) { .letter-skip { flex-basis: 100%; text-align: left; margin-left: 70px; padding-top: 0; } }
+
+/* pen underline for key phrases: drawn left to right, line after line */
+.letter-mark { color: var(--paper); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8.5 C 30 5.5, 60 9.5, 95 7 S 160 5, 198 7.5' fill='none' stroke='%23D97757' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 0 100% / 100% .42em; padding-bottom: .12em; }
+.letter-card.is-typing .letter-mark { background-size: 0% .42em; transition: background-size var(--pen, .8s) cubic-bezier(.45,.1,.35,1); }
+.letter-card.is-typing .letter-mark.drawn { background-size: 100% .42em; }
+.letter-prev a { transition: opacity .9s ease .2s, visibility 0s; }
+.letter-wait .letter-prev:not(.ready) a { opacity: 0; visibility: hidden; transition: none; }
+.letter-wait .letter-card:not(.shown) { opacity: 0; transform: translateY(28px) rotate(-.6deg); }

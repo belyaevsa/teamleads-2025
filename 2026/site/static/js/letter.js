@@ -1,29 +1,36 @@
-// Founder's letter: the sheet slides in, then the text types itself about 3–4 times
-// faster than a person types, replaying the author's own typos and their fixes.
-// Markup in data-raw: {typed|final}. Without JS, with reduced motion or after
-// «Показать письмо целиком», the page shows the final text that Hugo rendered.
+// Founder's letter: the sheet slides in, then the text types itself about 7 times
+// faster than a person types, replaying the author's own typos and their fixes,
+// and underlines key phrases as if with a pen right after typing them.
+// Markup in data-raw: {typed|final} and [[phrase]]. Without JS, with reduced motion
+// or after «Показать целиком», the page shows the final text that Hugo rendered.
 (() => {
   const card = document.getElementById("letter-card");
   if (!card) return;
   const ps = [...card.querySelectorAll("p[data-raw]")];
   const skip = document.getElementById("letter-skip");
+  // The link to last year's letter appears once this one is written.
+  const prev = document.getElementById("letter-prev");
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (RM || !("IntersectionObserver" in window)) { card.classList.add("shown"); return; }
+  const ready = () => { if (prev) prev.classList.add("ready"); };
+  if (RM || !("IntersectionObserver" in window)) { card.classList.add("shown"); ready(); document.documentElement.classList.remove("letter-wait"); return; }
 
-  const finals = ps.map((p) => p.textContent);
+  const finals = ps.map((p) => p.innerHTML);
+  const plain = ps.map((p) => p.textContent);
   // A person types about 4–5 characters a second; we type about 7 times faster.
   // The pause before a fix stays longer, so the slip is still noticeable.
   const CHAR = 31, SPACE = 22, COMMA = 105, STOP = 210, PARA = 325, THINK = 280, BACK = 30;
   const jitter = (ms) => ms * (0.6 + Math.random() * 0.8);
 
-  // Parse "text {typed|final} text" into steps.
+  // Parse "text {typed|final} [[phrase]] text" into steps.
   const steps = (raw) => {
     const out = [];
-    const re = /\{([^|}]*)\|([^}]*)\}/g;
+    const re = /\{([^|}]*)\|([^}]*)\}|\[\[|\]\]/g;
     let i = 0, m;
     while ((m = re.exec(raw))) {
       if (m.index > i) out.push({ type: raw.slice(i, m.index) });
-      out.push({ type: m[1], fix: m[2] });
+      if (m[0] === "[[") out.push({ mark: "start" });
+      else if (m[0] === "]]") out.push({ mark: "end" });
+      else out.push({ type: m[1], fix: m[2] });
       i = re.lastIndex;
     }
     if (i < raw.length) out.push({ type: raw.slice(i) });
@@ -39,11 +46,12 @@
   const finish = () => {
     stopped = true;
     clearTimeout(timer);
-    ps.forEach((p, i) => { p.textContent = finals[i]; p.classList.remove("typing", "todo"); p.removeAttribute("aria-hidden"); });
+    ps.forEach((p, i) => { p.innerHTML = finals[i]; p.classList.remove("typing", "todo"); p.removeAttribute("aria-hidden"); });
     sr.remove();
     cursor.remove();
     card.classList.remove("is-typing");
     skip.hidden = true;
+    ready();
   };
 
   const typeInto = async (node, text) => {
@@ -65,9 +73,30 @@
       if (stopped) return;
       p.classList.remove("todo");
       p.classList.add("typing");
-      const node = document.createTextNode("");
+      let node = document.createTextNode("");
       p.append(node, cursor);
+      let mark = null;
       for (const s of steps(p.dataset.raw)) {
+        if (stopped) return;
+        if (s.mark === "start") {
+          // Type the phrase into its own span, the pen follows once it is done.
+          mark = document.createElement("span");
+          mark.className = "letter-mark";
+          node = document.createTextNode("");
+          mark.append(node);
+          p.insertBefore(mark, cursor);
+          continue;
+        }
+        if (s.mark === "end") {
+          const m = mark;
+          m.style.setProperty("--pen", Math.min(1.6, 0.35 + m.textContent.length * 0.022).toFixed(2) + "s");
+          requestAnimationFrame(() => requestAnimationFrame(() => m.classList.add("drawn")));
+          node = document.createTextNode("");
+          p.insertBefore(node, cursor);
+          mark = null;
+          await wait(jitter(THINK));
+          continue;
+        }
         await typeInto(node, s.type);
         if (s.fix === undefined || stopped) continue;
         // Notice the slip, erase back to the common prefix, type the fix.
@@ -90,7 +119,7 @@
   // Screen readers get the whole text at once, not the letters as they appear.
   const sr = document.createElement("div");
   sr.className = "sr-only";
-  sr.textContent = finals.join("\n\n");
+  sr.textContent = plain.join("\n\n");
 
   const io = new IntersectionObserver((es) => {
     if (!es.some((e) => e.isIntersecting)) return;

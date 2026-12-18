@@ -17,3 +17,12 @@
     if (m) m.content = next === "light" ? "#F6F4EE" : "#12222B";
   };
 })();
+
+// Founder's letter: hide it (and the link under it) before the first paint, so the
+// full text does not flash before letter.js starts typing. If letter.js never
+// runs, show everything after a few seconds.
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const root = document.documentElement;
+  root.classList.add("letter-wait");
+  setTimeout(() => { if (!document.querySelector(".letter-card.js-letter")) root.classList.remove("letter-wait"); }, 6000);
+}

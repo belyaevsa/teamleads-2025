@@ -49,10 +49,10 @@
       <button type="button" class="letter-skip" id="letter-skip" hidden>Показать целиком</button>
     </div>
     <div class="letter-card" id="letter-card">
-      {{ range .paragraphs }}<p data-raw="{{ . }}">{{ replaceRE `\{[^|}]*\|([^}]*)\}` "$1" . }}</p>{{ end }}
-      <p class="letter-closing" data-raw="{{ .closing }}">{{ .closing }}</p>
+      {{ range .paragraphs }}<p data-raw="{{ . }}">{{ partial "letter-text.html" . }}</p>{{ end }}
+      <p class="letter-closing" data-raw="{{ .closing }}">{{ partial "letter-text.html" .closing }}</p>
     </div>
-    {{ with .last_year }}<p class="letter-prev rv"><a href="{{ .url }}">{{ .label }} →</a></p>{{ end }}
+    {{ with .last_year }}<p class="letter-prev rv" id="letter-prev"><a href="{{ .url }}">{{ .label }} →</a></p>{{ end }}
   </section>
   {{ end }}
 

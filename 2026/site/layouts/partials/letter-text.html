@@ -1,0 +1,5 @@
+{{- /* Letter text for the page: {typed|final} -> final, [[phrase]] -> pen underline. */ -}}
+{{- $t := replaceRE `\{[^|}]*\|([^}]*)\}` "$1" . -}}
+{{- $t = htmlEscape $t -}}
+{{- $t = replaceRE `\[\[(.+?)\]\]` "<span class=\"letter-mark\">$1</span>" $t -}}
+{{- $t | safeHTML -}}
