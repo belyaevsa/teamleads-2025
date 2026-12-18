@@ -358,17 +358,32 @@ html[data-theme="light"] .hero { color: var(--paper); }
 .mt-topics-ai { box-shadow: inset 3px 0 0 var(--coral); }
 
 /* founder's letter */
-.letter { max-width: 820px; }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-display: swap; src: url(/fonts/IBMPlexMono-cyrillic-400-normal.woff2) format("woff2"); unicode-range: U+0400-04FF; }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-display: swap; src: url(/fonts/IBMPlexMono-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2013, U+2014, U+2026, U+00AB, U+00BB, U+2192; }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-style: italic; font-display: swap; src: url(/fonts/IBMPlexMono-cyrillic-400-italic.woff2) format("woff2"); unicode-range: U+0400-04FF; }
+@font-face { font-family: "Plex Mono"; font-weight: 400; font-style: italic; font-display: swap; src: url(/fonts/IBMPlexMono-latin-400-italic.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2013, U+2014, U+2026, U+00AB, U+00BB; }
+@font-face { font-family: "Plex Mono"; font-weight: 600; font-display: swap; src: url(/fonts/IBMPlexMono-cyrillic-600-normal.woff2) format("woff2"); unicode-range: U+0400-04FF; }
+@font-face { font-family: "Plex Mono"; font-weight: 600; font-display: swap; src: url(/fonts/IBMPlexMono-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2013, U+2014, U+2026, U+00AB, U+00BB; }
+.letter { max-width: 860px; }
 .letter-author { display: flex; align-items: center; gap: 14px; margin: 8px 0 24px; }
 .letter-author img { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--coral); }
 .letter-author b { display: block; color: var(--paper); font-size: 18px; }
 .letter-author span { color: var(--muted); font-size: 15px; }
-.letter-card { border-left: 3px solid var(--coral); padding: 4px 0 4px 28px; }
-.letter-card p { color: var(--text-2); font-size: 18px; line-height: 1.65; margin: 0 0 18px; }
+.letter-card { position: relative; font-family: "Plex Mono", ui-monospace, monospace; background: color-mix(in srgb, var(--paper) 5%, transparent); border: 1px solid var(--line); border-left: 3px solid var(--coral); border-radius: 6px var(--r) var(--r) 6px; padding: 36px 40px 30px; box-shadow: 0 24px 60px -30px rgba(0,0,0,.55); }
+.letter-card p { color: var(--text-2); font-size: 16.5px; line-height: 1.75; margin: 0 0 18px; white-space: pre-wrap; }
 .letter-card .letter-closing { color: var(--paper); font-style: italic; margin-bottom: 0; }
-@media (max-width: 720px) { .letter-card { padding-left: 18px; } .letter-card p { font-size: 17px; } }
-.letter-prev { margin: 20px 0 0; padding-left: 31px; font-size: 16px; }
+.letter-card.js-letter { opacity: 0; transform: translateY(28px) rotate(-.6deg); transform-origin: 30% 0; }
+.letter-card.js-letter.shown { opacity: 1; transform: none; transition: opacity .8s ease, transform 1s cubic-bezier(.2,.8,.2,1); }
+.letter-card.is-typing p.todo { display: none; }
+.letter-cursor { display: inline-block; width: .55em; height: 1.15em; margin-left: 1px; vertical-align: -.2em; background: var(--coral); animation: letter-blink 1s steps(1) infinite; }
+@keyframes letter-blink { 50% { opacity: 0; } }
+.letter-skip { margin-left: auto; align-self: flex-end; white-space: nowrap; font: 500 14px/1 var(--body); color: var(--muted); background: none; border: 0; padding: 8px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.letter-skip:hover { color: var(--paper); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 720px) { .letter-card { padding: 24px 18px 20px; } .letter-card p { font-size: 15px; } }
+.letter-prev { margin: 56px 0 0; font-size: 16px; }
 .letter-prev a { color: var(--sky); text-decoration: none; border-bottom: 1px solid currentColor; }
 .letter-prev a:hover { color: var(--paper); }
-@media (max-width: 720px) { .letter-prev { padding-left: 21px; } }
 .letter-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #12222B; font: 700 12px/1.4 var(--display); font-style: normal; letter-spacing: .06em; vertical-align: 2px; }
+.letter-author { flex-wrap: wrap; }
+@media (max-width: 720px) { .letter-skip { flex-basis: 100%; text-align: left; margin-left: 70px; padding-top: 0; } }

@@ -46,10 +46,11 @@
     <div class="letter-author rv">
       {{ if fileExists (printf "static%s" .avatar) }}<img src="{{ .avatar }}" alt="" width="56" height="56" loading="lazy" decoding="async">{{ end }}
       <div><b>{{ .author }}{{ with .badge }} <em class="letter-badge"{{ with $.Site.Data.story.letter.badge_title }} title="{{ . }}"{{ end }}>{{ . }}</em>{{ end }}</b><span>{{ .role }}</span></div>
+      <button type="button" class="letter-skip" id="letter-skip" hidden>Показать целиком</button>
     </div>
-    <div class="letter-card rv">
-      {{ range .paragraphs }}<p>{{ . }}</p>{{ end }}
-      <p class="letter-closing">{{ .closing }}</p>
+    <div class="letter-card" id="letter-card">
+      {{ range .paragraphs }}<p data-raw="{{ . }}">{{ replaceRE `\{[^|}]*\|([^}]*)\}` "$1" . }}</p>{{ end }}
+      <p class="letter-closing" data-raw="{{ .closing }}">{{ .closing }}</p>
     </div>
     {{ with .last_year }}<p class="letter-prev rv"><a href="{{ .url }}">{{ .label }} →</a></p>{{ end }}
   </section>
@@ -151,4 +152,4 @@
 <script type="application/json" id="landing-data">{{ dict "months" $months "metrics" $s.year_chart.metrics "drift" $y.topic_drift "drift_missing" $s.drift.missing "net" $s.core.caption_tpl | jsonify | safeJS }}</script>
 {{ end }}
 
-{{ define "scripts" }}<script src="{{ partial "v.html" "/js/landing.js" }}" defer></script>{{ end }}
+{{ define "scripts" }}<script src="{{ partial "v.html" "/js/landing.js" }}" defer></script><script src="{{ partial "v.html" "/js/letter.js" }}" defer></script>{{ end }}
