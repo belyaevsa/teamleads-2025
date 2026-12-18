@@ -369,7 +369,7 @@ html[data-theme="light"] .hero { color: var(--paper); }
 .letter-author img { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--coral); }
 .letter-author b { display: block; color: var(--paper); font-size: 18px; }
 .letter-author span { color: var(--muted); font-size: 15px; }
-.letter-card { position: relative; font-family: "Plex Mono", ui-monospace, monospace; background: color-mix(in srgb, var(--paper) 5%, transparent); border: 1px solid var(--line); border-left: 3px solid var(--coral); border-radius: 6px var(--r) var(--r) 6px; padding: 36px 40px 30px; box-shadow: 0 24px 60px -30px rgba(0,0,0,.55); }
+.letter-card { position: relative; font-family: "Plex Mono", ui-monospace, monospace; background: color-mix(in srgb, var(--paper) 5%, transparent); border: 1px solid var(--line); border-radius: var(--r); padding: 36px 40px 30px; box-shadow: 0 24px 60px -30px rgba(0,0,0,.55); }
 .letter-card p { color: var(--text-2); font-size: 16.5px; line-height: 1.75; margin: 0 0 18px; white-space: pre-wrap; }
 .letter-card .letter-closing { color: var(--paper); font-style: italic; margin-bottom: 0; }
 .letter-card.js-letter { opacity: 0; transform: translateY(28px) rotate(-.6deg); transform-origin: 30% 0; }

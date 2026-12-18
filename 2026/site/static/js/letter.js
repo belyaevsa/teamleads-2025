@@ -11,8 +11,9 @@
   if (RM || !("IntersectionObserver" in window)) { card.classList.add("shown"); return; }
 
   const finals = ps.map((p) => p.textContent);
-  // A person types about 4–5 characters a second; we type about 3.5 times faster.
-  const CHAR = 62, SPACE = 45, COMMA = 210, STOP = 420, PARA = 650, THINK = 380, BACK = 55;
+  // A person types about 4–5 characters a second; we type about 7 times faster.
+  // The pause before a fix stays longer, so the slip is still noticeable.
+  const CHAR = 31, SPACE = 22, COMMA = 105, STOP = 210, PARA = 325, THINK = 280, BACK = 30;
   const jitter = (ms) => ms * (0.6 + Math.random() * 0.8);
 
   // Parse "text {typed|final} text" into steps.
@@ -42,7 +43,6 @@
     sr.remove();
     cursor.remove();
     card.classList.remove("is-typing");
-    card.style.minHeight = "";
     skip.hidden = true;
   };
 
@@ -55,8 +55,7 @@
   };
 
   const run = async () => {
-    // Keep the sheet at its final height so the page below does not jump.
-    card.style.minHeight = card.offsetHeight + "px";
+    // The sheet grows with the text, line by line.
     card.classList.add("is-typing");
     card.prepend(sr);
     ps.forEach((p) => { p.textContent = ""; p.classList.add("todo"); p.setAttribute("aria-hidden", "true"); });
