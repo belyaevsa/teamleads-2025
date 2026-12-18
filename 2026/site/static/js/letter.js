@@ -76,6 +76,7 @@
   addEventListener("wheel", takeOver, { passive: true });
   addEventListener("touchmove", takeOver, { passive: true });
   addEventListener("keydown", (e) => { if (/^(Arrow|Page|Home|End| )/.test(e.key)) takeOver(); });
+  const title = document.querySelector("#letter h2");
   let lastCheck = 0;
   const keepInView = () => {
     // Measuring the cursor forces a layout, so do it a few times a second, not per letter.
@@ -87,8 +88,13 @@
       if (r.top > vh * 0.3 && r.bottom < vh * 0.8) follow = true;
       return;
     }
-    const over = r.bottom - vh * 0.68;
-    if (over > 0) scrollBy({ top: Math.ceil(over), behavior: "smooth" });
+    // Keep the cursor above 80% of the screen. While the heading still fits, scroll no
+    // further than bringing it near the top; past that the heading may go.
+    let over = r.bottom - vh * 0.8;
+    if (over <= 0) return;
+    const head = title ? title.getBoundingClientRect().top - 64 : 0;
+    if (head > 0 && r.bottom < vh * 0.94) over = Math.min(over, head);
+    if (over > 1) scrollBy({ top: Math.ceil(over), behavior: "smooth" });
   };
 
   const typeInto = async (node, text) => {
@@ -170,7 +176,7 @@
     card.classList.add("shown");
     skip.hidden = false;
     setTimeout(run, 700);
-  }, { threshold: 0, rootMargin: "0px 0px -25% 0px" });
+  }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
   card.classList.add("js-letter");
   prepare();
   io.observe(card);
