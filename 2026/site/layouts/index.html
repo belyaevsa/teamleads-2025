@@ -40,6 +40,21 @@
 </header>
 
 <main>
+  {{ with $s.letter }}
+  <section class="wrap letter" id="letter">
+    <h2 class="rv">{{ .title }}</h2>
+    <div class="letter-author rv">
+      {{ if fileExists (printf "static%s" .avatar) }}<img src="{{ .avatar }}" alt="" width="56" height="56" loading="lazy" decoding="async">{{ end }}
+      <div><b>{{ .author }}{{ with .badge }} <em class="letter-badge"{{ with $.Site.Data.story.letter.badge_title }} title="{{ . }}"{{ end }}>{{ . }}</em>{{ end }}</b><span>{{ .role }}</span></div>
+    </div>
+    <div class="letter-card rv">
+      {{ range .paragraphs }}<p>{{ . }}</p>{{ end }}
+      <p class="letter-closing">{{ .closing }}</p>
+    </div>
+    {{ with .last_year }}<p class="letter-prev rv"><a href="{{ .url }}">{{ .label }} →</a></p>{{ end }}
+  </section>
+  {{ end }}
+
   <section class="wrap" id="year">
     <h2 class="rv">{{ $s.year_chart.title }}</h2>
     {{ partial "yearchart.html" (dict "months" $months "cfg" $s.year_chart "acts" $s.acts "until" $until) }}

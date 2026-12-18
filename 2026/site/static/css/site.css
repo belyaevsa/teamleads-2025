@@ -356,3 +356,19 @@ html[data-theme="light"] .hero { color: var(--paper); }
 .mt-topics-h { font: 700 18px/1.2 var(--display); margin: 0 0 4px; }
 .mt-topics .mt-note { margin: 0 0 10px; }
 .mt-topics-ai { box-shadow: inset 3px 0 0 var(--coral); }
+
+/* founder's letter */
+.letter { max-width: 820px; }
+.letter-author { display: flex; align-items: center; gap: 14px; margin: 8px 0 24px; }
+.letter-author img { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--coral); }
+.letter-author b { display: block; color: var(--paper); font-size: 18px; }
+.letter-author span { color: var(--muted); font-size: 15px; }
+.letter-card { border-left: 3px solid var(--coral); padding: 4px 0 4px 28px; }
+.letter-card p { color: var(--text-2); font-size: 18px; line-height: 1.65; margin: 0 0 18px; }
+.letter-card .letter-closing { color: var(--paper); font-style: italic; margin-bottom: 0; }
+@media (max-width: 720px) { .letter-card { padding-left: 18px; } .letter-card p { font-size: 17px; } }
+.letter-prev { margin: 20px 0 0; padding-left: 31px; font-size: 16px; }
+.letter-prev a { color: var(--sky); text-decoration: none; border-bottom: 1px solid currentColor; }
+.letter-prev a:hover { color: var(--paper); }
+@media (max-width: 720px) { .letter-prev { padding-left: 21px; } }
+.letter-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: #12222B; font: 700 12px/1.4 var(--display); font-style: normal; letter-spacing: .06em; vertical-align: 2px; }
