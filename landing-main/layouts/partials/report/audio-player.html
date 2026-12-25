@@ -14,7 +14,7 @@
 {{- $chapters := where (.Params.topics | default slice) "start" "!=" nil -}}
 <section class="report-audio" id="listen" data-audio-player data-ap-level="0"
          data-transcript-src="{{ $transcript | relURL }}"
-         data-peaks-src="{{ printf "/audio/%s.peaks.json" $base | relURL }}">
+         {{ with fileExists (printf "static/audio/%s.peaks.json" $base) }}data-peaks-src="{{ printf "/audio/%s.peaks.json" $base | relURL }}"{{ end }}>
         <div class="audio-shell">
             <div class="audio-head">
                 <span class="audio-eyebrow">{{ partial "icons/calendar.html" }} Слушать встречу</span>
