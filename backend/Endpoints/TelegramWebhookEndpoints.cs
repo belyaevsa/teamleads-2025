@@ -44,6 +44,8 @@ public static class TelegramWebhookEndpoints
            • работает в чате сообщества, а в личке – для его участников; голосовые до 15 минут;
            • звук уходит на распознавание в OpenRouter и не сохраняется, хранится только текст с именем автора голосового.
 
+        📚 Отчеты встреч: /access – попросить доступ к подробностям встреч (темы, мнения, выводы, запись). Только для участников чата: админ одобрит, и я пришлю одноразовую ссылку, доступ на 2 дня.
+
         🎄 Итоги 2026: /itogi – ваш год в чате сообщества; /itogi off – убрать себя из итогов.
 
         🧩 Челлендж для агентов: /challenge py или /challenge ts – PR, в котором спрятаны дефекты. Найдите их вместе со своим агентом.
@@ -73,6 +75,7 @@ public static class TelegramWebhookEndpoints
             VoicePasteService voice,
             RecapService recaps,
             ChallengeService challenges,
+            TeamleadsBackend.Access.AccessService access,
             AppDbContext db,
             SettingsService settings,
             IChatSender chat,
@@ -122,8 +125,8 @@ public static class TelegramWebhookEndpoints
                 // Deliberately never logs message text, telegram ids or usernames:
                 // the anonymity promise has to hold in the log file too.
                 if (update?.InlineQuery is { } inline) await HandleInlineQueryAsync(inline, search, tg, log, ct);
-                else if (update?.CallbackQuery is { } cb) await HandleCallbackAsync(cb, anon, chat, adminChat, log, ct);
-                else if (update?.Message is { } msg) await HandleMessageAsync(msg, anon, dilemmas, questions, search, voice, recaps, challenges, db, settings, chat, adminChat, cfg, log, ct);
+                else if (update?.CallbackQuery is { } cb) await HandleCallbackAsync(cb, anon, access, chat, adminChat, log, ct);
+                else if (update?.Message is { } msg) await HandleMessageAsync(msg, anon, dilemmas, questions, search, voice, recaps, challenges, access, db, settings, chat, adminChat, cfg, log, ct);
                 else log.LogInformation("Update ignored: no message, callback or inline_query (edit, poll answer or reaction).");
             }
             catch (Exception ex)
@@ -157,7 +160,8 @@ public static class TelegramWebhookEndpoints
 
     private static async Task HandleMessageAsync(
         Message msg, AnonService anon, DilemmaService dilemmas, QuestionService questions, SearchService search,
-        VoicePasteService voice, RecapService recaps, ChallengeService challenges, AppDbContext db,
+        VoicePasteService voice, RecapService recaps, ChallengeService challenges,
+        TeamleadsBackend.Access.AccessService access, AppDbContext db,
         SettingsService settings, IChatSender chat,
         long adminChat, IConfiguration cfg, ILogger log, CancellationToken ct)
     {
@@ -277,6 +281,21 @@ public static class TelegramWebhookEndpoints
                     ReplyToMessageId: msg.MessageId), ct);
                 return;
             }
+            if (command is { } ca && (ca == "/access" || ca.StartsWith("/access@", StringComparison.Ordinal)))
+            {
+                log.LogInformation("{ChatType}: /access, sent the private-chat link.", msg.Chat.Type);
+                var goAccess = JsonSerializer.Serialize(new
+                {
+                    inline_keyboard = new object[][]
+                    {
+                        [new { text = "Попросить доступ", url = $"https://t.me/{BotUsername}?start=access" }],
+                    },
+                });
+                await chat.SendMessageAsync(new ChatMessage(msg.Chat.Id,
+                    "Ссылка на отчеты личная, поэтому выдаю ее в личке с ботом:", goAccess,
+                    ReplyToMessageId: msg.MessageId), ct);
+                return;
+            }
             if (command is { } c && (c == "/itogi" || c.StartsWith("/itogi@", StringComparison.Ordinal)))
             {
                 log.LogInformation("{ChatType}: /itogi, sent the private-chat link.", msg.Chat.Type);
@@ -307,6 +326,12 @@ public static class TelegramWebhookEndpoints
             return;
         }
 
+        if (text.Trim() == "/start access")
+        {
+            await HandleAccessAsync(msg, access, chat, log, ct);
+            return;
+        }
+
         if (text.Trim() == "/start itogi")
         {
             await HandleItogiAsync(msg, "/itogi", recaps, chat, log, ct);
@@ -325,6 +350,12 @@ public static class TelegramWebhookEndpoints
         if (text.StartsWith("/challenge", StringComparison.Ordinal))
         {
             await HandleChallengeAsync(msg, text, challenges, chat, log, ct);
+            return;
+        }
+
+        if (command is "/access" || (command?.StartsWith("/access@", StringComparison.Ordinal) ?? false))
+        {
+            await HandleAccessAsync(msg, access, chat, log, ct);
             return;
         }
 
@@ -624,10 +655,42 @@ public static class TelegramWebhookEndpoints
         await chat.SendMessageAsync(new ChatMessage(msg.Chat.Id, ItogiText, keyboard), ct);
     }
 
+    // ── access to the meetup reports ────────────────────────────────────────
+    //
+    // Private chats only (the group branch above points here). The member check, the admin
+    // card and the one-time link are AccessService's; this only turns the outcome into words.
+    private static async Task HandleAccessAsync(
+        Message msg, TeamleadsBackend.Access.AccessService access, IChatSender chat, ILogger log, CancellationToken ct)
+    {
+        if (msg.From is not { Id: > 0 } from)
+        {
+            log.LogInformation("/access without a sender, ignored.");
+            return;
+        }
+
+        var display = from.GetDisplayName() + (string.IsNullOrWhiteSpace(from.Username) ? "" : $" @{from.Username}");
+        var outcome = await access.RequestAsync(from.Id, display, ct);
+        var reply = outcome switch
+        {
+            TeamleadsBackend.Access.AccessService.RequestOutcome.Created =>
+                "Запрос отправлен админам. Когда его одобрят, я пришлю одноразовую ссылку – она действует 30 минут, а после входа отчеты открыты 2 дня.",
+            TeamleadsBackend.Access.AccessService.RequestOutcome.AlreadyPending =>
+                "Ваш запрос уже у админов. Как только его одобрят, я пришлю ссылку.",
+            TeamleadsBackend.Access.AccessService.RequestOutcome.NotMember =>
+                "Отчеты встреч открыты только участникам чата сообщества «Тимлид не кодит» – t.me/teamleads_kz. Вступите в чат и напишите /access еще раз.",
+            TeamleadsBackend.Access.AccessService.RequestOutcome.CheckFailed =>
+                "Не получилось проверить участие в чате. Попробуйте чуть позже.",
+            _ => "Выдача доступа сейчас не настроена. Напишите админам чата.",
+        };
+        log.LogInformation("DM /access: {Outcome}.", outcome);
+        await SayAsync(chat, msg.Chat.Id, reply, ct: ct);
+    }
+
     // ── callbacks ───────────────────────────────────────────────────────────
 
     private static async Task HandleCallbackAsync(
-        CallbackQuery cb, AnonService anon, IChatSender chat, long adminChat, ILogger log, CancellationToken ct)
+        CallbackQuery cb, AnonService anon, TeamleadsBackend.Access.AccessService access,
+        IChatSender chat, long adminChat, ILogger log, CancellationToken ct)
     {
         // Only buttons pressed inside the admin chat count. Callback data is
         // attacker-controllable in general, so the chat check is the real gate.
@@ -640,6 +703,28 @@ public static class TelegramWebhookEndpoints
         }
 
         var parts = (cb.Data ?? "").Split(':');
+        if (parts is ["access", var accessAction, var accessId])
+        {
+            var request = await access.FindAsync(accessId, ct);
+            if (request is null)
+            {
+                log.LogWarning("Callback access:{Action}:{PublicId} – no such request.", accessAction, accessId);
+                await chat.AnswerCallbackAsync(new CallbackAnswer(cb.Id, "Запрос не найден."), ct);
+                return;
+            }
+
+            var by = cb.From?.Id ?? 0;
+            var accessAnswer = accessAction switch
+            {
+                "ok" => await access.ApproveAsync(request, by, ct),
+                "no" => await access.RejectAsync(request, by, ct),
+                _ => "",
+            };
+            log.LogInformation("Callback access:{Action}:{PublicId} -> {Answer}", accessAction, accessId, accessAnswer);
+            await chat.AnswerCallbackAsync(new CallbackAnswer(cb.Id, accessAnswer), ct);
+            return;
+        }
+
         if (parts is not ["anon", var action, var publicId])
         {
             log.LogWarning("Callback ignored: unrecognised callback_data shape.");
@@ -1027,7 +1112,8 @@ public static class TelegramWebhookEndpoints
     private sealed record User(
         [property: JsonPropertyName("id")] long Id,
         [property: JsonPropertyName("first_name")] string FirstName = "",
-        [property: JsonPropertyName("last_name")] string LastName = "")
+        [property: JsonPropertyName("last_name")] string LastName = "",
+        [property: JsonPropertyName("username")] string? Username = null)
     {
         public string GetDisplayName()
         {

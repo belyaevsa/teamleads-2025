@@ -34,19 +34,48 @@
 {{- $y := 200 -}}
 
 {{- if eq .Section "events" -}}
-  {{/* Topic list from YAML frontmatter */}}
-  {{- with .Params.topics -}}
-    {{- range $i, $t := . -}}
-      {{- if lt $i 7 -}}
-        {{- $line := printf "%d. %s" (add $i 1) ($t.title | plainify | truncate 60) -}}
-        {{- $bg = $bg | images.Filter (images.Text $line (dict
-          "color" "#1F2937"
+  {{/* Meetup details are paywalled (not in front matter any more), so the card shows the
+       public teaser: cardTitle word-wrapped, then the cardDesc topics as a list. len counts
+       bytes, Cyrillic = 2 bytes/char. */}}
+  {{- $words := split (.Params.cardTitle | default .Title) " " -}}
+  {{- $lines := slice -}}
+  {{- $current := "" -}}
+  {{- range $words -}}
+    {{- $candidate := printf "%s %s" $current . -}}
+    {{- if and (gt (len $current) 0) (gt (len $candidate) 80) -}}
+      {{- $lines = $lines | append $current -}}
+      {{- $current = . -}}
+    {{- else if eq (len $current) 0 -}}
+      {{- $current = . -}}
+    {{- else -}}
+      {{- $current = $candidate -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $current) 0 -}}{{- $lines = $lines | append $current -}}{{- end -}}
+  {{- range $i, $line := $lines -}}
+    {{- if lt $i 3 -}}
+      {{- $bg = $bg | images.Filter (images.Text $line (dict
+        "color" "#1F2937"
+        "size" 40
+        "font" $fontBold
+        "x" 80
+        "y" $y
+      )) -}}
+      {{- $y = add $y 54 -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $y = add $y 20 -}}
+  {{- with .Params.cardDesc -}}
+    {{- range $i, $item := split . ", " -}}
+      {{- if lt $i 5 -}}
+        {{- $bg = $bg | images.Filter (images.Text (printf "·  %s" ($item | plainify | truncate 60)) (dict
+          "color" "#374151"
           "size" 26
           "font" $fontRegular
           "x" 80
           "y" $y
         )) -}}
-        {{- $y = add $y 48 -}}
+        {{- $y = add $y 44 -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}

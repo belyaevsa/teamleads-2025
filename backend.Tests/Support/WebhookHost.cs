@@ -67,6 +67,8 @@ public sealed class WebhookHost : IAsyncDisposable
         // the dispatcher, which does not run here.
         builder.Services.AddScoped<IChatSender>(_ => host.Chat);
         builder.Services.AddScoped<AnonService>();
+        builder.Services.AddSingleton(Options.Create(new TeamleadsBackend.Access.AccessOptions { SiteUrl = "https://teamleads.kz" }));
+        builder.Services.AddScoped<TeamleadsBackend.Access.AccessService>();
         builder.Services.AddScoped<DilemmaService>();
         builder.Services.AddScoped<QuestionService>();
         builder.Services.AddMemoryCache();

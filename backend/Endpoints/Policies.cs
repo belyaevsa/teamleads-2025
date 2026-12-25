@@ -21,4 +21,12 @@ public static class Policies
     // Agent challenges: the pack's verify --submit. A member iterating with an agent submits a few
     // times a minute at most; the per-pack cap (ChallengeService.MaxSubmissionsPerPack) bounds the rest.
     public const string ChallengeSubmit = "challenge-submit";
+
+    // Paywalled reports: a page open is three or four GETs (status, payload, transcript,
+    // photos), so 60/min/IP leaves room for a reader clicking through several meetings.
+    public const string ReportRead = "report-read";
+
+    // Opening a one-time link, or logging out. A person does this a couple of times a week;
+    // 10/min/IP makes guessing a 32-byte token pointless twice over.
+    public const string AccessRedeem = "access-redeem";
 }

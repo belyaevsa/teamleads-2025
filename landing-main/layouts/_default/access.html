@@ -1,0 +1,35 @@
+{{ define "main" }}
+{{- /* Landing page of the one-time link the bot sends after an admin approves access:
+       https://teamleads.kz/access/#t=<token>. The token travels in the fragment, so it
+       never reaches a server log or a link-preview fetcher; this page strips it from the
+       address bar at once, trades it for a session cookie (POST /api/access/redeem) and
+       goes back to the report the member came from. See static/js/access.js. */ -}}
+<section class="report-hero">
+    <div class="container">
+        <a href="/events/" class="report-back">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+            Все встречи
+        </a>
+        <h1 class="report-title">{{ .Title }}</h1>
+    </div>
+</section>
+
+<section class="report-content">
+    <div class="container">
+        <div class="access-page report-paywall" data-access>
+            <p class="report-paywall-lead" data-access-status role="status">Проверяю ссылку…</p>
+            <p class="report-paywall-how" data-access-help hidden>Ссылка одноразовая и действует недолго. Запросите новую у бота: он проверит, что вы состоите в чате сообщества, админ одобрит запрос, и придет новая ссылка. Доступ открывается на 2 дня.</p>
+            <a class="btn btn-primary report-paywall-btn" data-access-bot hidden
+               href="https://t.me/temlead_helper_bot?start=access" target="_blank" rel="noopener">Запросить доступ у бота</a>
+        </div>
+    </div>
+</section>
+
+{{ partial "footer.html" . }}
+{{ end }}
+
+{{ define "scripts" }}
+<script src="{{ "js/access.js" | relURL }}" defer></script>
+{{ end }}

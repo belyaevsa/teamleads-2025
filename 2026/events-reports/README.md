@@ -1,5 +1,9 @@
 # Events Reports 2026
 
+> **Meetup reports (`meetup-*/`) are not kept here any more.** They are paywalled and live in
+> the private store (`$TEAMLEADS_PRIVATE_DIR/events-reports/`, see the repo README,
+> «Meeting reports»); `meetup-*/` is git-ignored so a report cannot be committed by accident.
+
 Reports from community events organized or supported by "Timlid ne kodit" in 2026.
 
 ## Structure

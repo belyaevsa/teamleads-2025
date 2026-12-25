@@ -1,0 +1,83 @@
+{{- /*
+  The audio player markup for a paywalled event page, as an inert <template>.
+  Same markup and classes as report/audio-player.html (which still serves pages that keep
+  their audio in front matter), with nothing private in it: no audio URL, no chapters.
+  static/js/report-private.js clones it once /api/reports/<slug> answers with an `audio`,
+  sets the <source>, fills the chapter list from `topics[].start`, and then loads
+  audio-player.js, which binds to [data-audio-player] on load. The transcript comes from
+  /api/reports/<slug>/transcript with the session cookie; the waveform peaks stay public.
+*/ -}}
+{{- $base := .File.ContentBaseName -}}
+<template data-rp-player>
+<section class="report-audio" id="listen" data-audio-player data-ap-level="0"
+         data-transcript-src="/api/reports/{{ $base }}/transcript"
+         data-peaks-src="{{ printf "/audio/%s.peaks.json" $base | relURL }}">
+        <div class="audio-shell">
+            <div class="audio-head">
+                <span class="audio-eyebrow">{{ partial "icons/calendar.html" }} Слушать встречу</span>
+                <span class="audio-now" data-ap-now hidden></span>
+            </div>
+
+            <p class="audio-error" data-ap-error role="alert" hidden></p>
+            <button type="button" class="audio-resume" data-ap-resume hidden></button>
+
+            <div class="audio-player" data-ap-root>
+                <audio preload="metadata" data-ap-audio>
+                    <source data-rp-audio-src>
+                    Ваш браузер не поддерживает аудио.
+                </audio>
+                <div class="ap-transport">
+                    <button type="button" class="ap-skip" data-ap-skip="-10" aria-label="Назад 10 секунд" title="Назад 10 секунд">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="1 4 1 10 7 10"></polyline>
+                            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+                            <text x="12.5" y="15.5" font-size="8" stroke="none" fill="currentColor" text-anchor="middle" font-weight="700">10</text>
+                        </svg>
+                    </button>
+                    <button type="button" class="ap-play" data-ap-play aria-label="Слушать">
+                        <svg class="ap-ic-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                        <svg class="ap-ic-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                        <span class="ap-spinner" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="ap-skip" data-ap-skip="10" aria-label="Вперёд 10 секунд" title="Вперёд 10 секунд">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                            <text x="11.5" y="15.5" font-size="8" stroke="none" fill="currentColor" text-anchor="middle" font-weight="700">10</text>
+                        </svg>
+                    </button>
+                </div>
+                <div class="ap-bar" data-ap-bar role="slider" tabindex="0"
+                     aria-label="Перемотка" aria-valuemin="0" aria-valuenow="0">
+                    <canvas class="ap-wave" data-ap-wave aria-hidden="true"></canvas>
+                    <div class="ap-playhead" data-ap-playhead></div>
+                </div>
+                <span class="ap-time"><span data-ap-cur>0:00</span> / <span data-ap-dur>–:––</span></span>
+                <button type="button" class="ap-rate" data-ap-rate aria-label="Скорость воспроизведения">1×</button>
+                <button type="button" class="ap-expand" data-ap-expand aria-expanded="false"
+                        aria-label="Показать подтемы и транскрипт">
+                    <span class="ap-expand-label" data-ap-expand-label>Транскрипт</span>
+                    <svg class="ap-expand-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6"/></svg>
+                </button>
+            </div>
+
+            <div class="audio-chapters" data-ap-chapters>
+                <p class="audio-sub">Подтемы</p>
+                <ol></ol>
+            </div>
+
+            <div class="audio-transcript" data-ap-transcript>
+                <div class="audio-transcript-head">
+                    <p class="audio-sub">Транскрипт</p>
+                    <label class="ap-search">
+                        {{ partial "icons/search.html" }}
+                        <input type="search" placeholder="Поиск по транскрипту…" data-ap-search aria-label="Поиск по транскрипту">
+                    </label>
+                </div>
+                <p class="ap-transcript-loading" data-ap-loading>Загрузка транскрипта…</p>
+                <ol class="ap-lines" data-ap-lines aria-live="off"></ol>
+                <p class="ap-transcript-empty" data-ap-empty hidden>Ничего не найдено.</p>
+            </div>
+        </div>
+</section>
+</template>

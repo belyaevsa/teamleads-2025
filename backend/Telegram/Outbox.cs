@@ -208,7 +208,16 @@ public sealed class Outbox(AppDbContext db, IChatSender sender, SettingsService 
     // edits (the moderation card) know where to land.
     private async Task ApplyDeliveryAsync(OutboxMessage msg, long messageId, CancellationToken ct)
     {
-        if (msg.RelatedKind != "anon" || msg.RelatedKey is null) return;
+        if (msg.RelatedKey is null) return;
+
+        if (msg.RelatedKind == "access")
+        {
+            var request = await db.AccessRequests.FirstOrDefaultAsync(r => r.PublicId == msg.RelatedKey, ct);
+            if (request is not null) request.AdminMessageId = messageId;
+            return;
+        }
+
+        if (msg.RelatedKind != "anon") return;
 
         var anon = await db.AnonRequests.FirstOrDefaultAsync(r => r.PublicId == msg.RelatedKey, ct);
         if (anon is null) return;

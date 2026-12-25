@@ -206,11 +206,16 @@
     (function reportScrollspy() {
         const toc = document.querySelector('[data-report-toc]');
         if (!toc) return;
-        const links = Array.from(toc.querySelectorAll('a[href^="#"]'));
-        const entries = links
-            .map(a => ({ a, sec: document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))) }))
-            .filter(e => e.sec);
-        if (!entries.length) return;
+        let entries = [];
+        // Paywalled event pages add their sections (and TOC entries) after load:
+        // static/js/report-private.js fires `report:rendered`, and the spy re-reads them.
+        const collect = () => {
+            entries = Array.from(toc.querySelectorAll('a[href^="#"]'))
+                .map(a => ({ a, sec: document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1))) }))
+                .filter(e => e.sec);
+        };
+        collect();
+        document.addEventListener('report:rendered', () => { collect(); onScroll(); });
 
         let active = null;
         const setActive = (a) => {
@@ -226,6 +231,7 @@
         // miss targets at rest between headings.
         const offset = 120;
         const onScroll = () => {
+            if (!entries.length) return;
             let current = entries[0];
             for (const e of entries) {
                 if (e.sec.getBoundingClientRect().top - offset <= 0) current = e;

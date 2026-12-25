@@ -114,7 +114,8 @@ Prerequisites (one-time):
   with the same ffmpeg step as the Gemini path. Don't hand it a raw `.mp4`.
 
 The resulting `*.transcript.json` is what `/process-meetup` drops into
-`landing-main/static/audio/<slug>.transcript.json`.
+`landing-main/static/audio/<slug>.transcript.json` (git-ignored). Transcripts are paywalled:
+`/process-meetup` moves it into the private store and the backend serves it to members.
 
 ## Steps
 

@@ -10,12 +10,36 @@ The user provides:
 
 If transcript or date is not provided, ask the user for both.
 
+## Paywall: where things go
+
+Meetup details are **paywalled** and must never be committed: the repo is public. A page
+in `landing-main/content/events/` keeps only the teaser (`title`, `description`, `date`,
+`mainTopic`, `cardTitle`, `cardDesc`, `tags`, `nextQuestions`). Everything else –
+participants, topics, opinions, takeaways, chat threads, the audio URL, the transcript,
+chat photos and the raw `report.md` – lives in the **private store**
+(`$TEAMLEADS_PRIVATE_DIR`, default `/Users/sbelyaev/repos/teamleads-private`) and is served
+by the backend to members with a session (`GET /api/reports/<slug>`, rendered by
+`static/js/report-private.js`):
+
+```
+<private>/events/<slug>.json             participants, topics, opinions, takeaways, chat, audio
+<private>/audio/<slug>.transcript.json   { duration, segments }
+<private>/files/<slug>/<name>            chat photos
+<private>/events-reports/<slug>/         report.md + photos
+<private>/audio-renames.tsv              old audio URL → unguessable URL
+```
+
+The authoring flow below is unchanged: write the full page, the raw report, the transcript
+and the photos in their usual places (all of those paths are git-ignored now), then
+**Step 4d** moves the details into the private store and loads them into the backend.
+Never `git add` a page that still has `participants:`/`topics:` in it.
+
 ## Step 1: Read reference materials
 
 Read in parallel:
 1. The transcript file
-2. The most recent event report from `2026/events-reports/` (find the latest `report.md`)
-3. The most recent Hugo content page from `landing-main/content/events/` (find the latest `.md` file, not `_index.md`)
+2. The most recent event report from `<private>/events-reports/` (find the latest `report.md`)
+3. The most recent Hugo content page from `landing-main/content/events/` (the teaser) **and** its private payload `<private>/events/<slug>.json` (the details) – together they are the full page format of Step 4
 4. The Hugo layout at `landing-main/layouts/events/single.html`
 5. The OG image partial at `landing-main/layouts/partials/og-image.html`
 
@@ -26,7 +50,7 @@ These give you the exact format to follow.
 Read the full transcript. It's a raw speech-to-text dump of a community meetup in Russian. Identify:
 
 - **Main topic** – the overarching theme of the meeting
-- **Participants** – names and their roles/positions in the discussion. Look for how people introduce themselves or are addressed. **Validate names against previous events:** scan all existing `landing-main/content/events/meetup-*.md` files and collect every unique participant name from `participants:` frontmatter. If a name in the new transcript matches an existing participant, use the exact same spelling. If there's a close but not exact match (e.g. "Вася" vs "Василий", "Миша" vs "Михаил"), ask the user which form to use. If a completely new name appears, confirm it with the user.
+- **Participants** – names and their roles/positions in the discussion. Look for how people introduce themselves or are addressed. **Validate names against previous events:** scan all existing `<private>/events/meetup-*.json` payloads and collect every unique participant name from their `participants` lists. If a name in the new transcript matches an existing participant, use the exact same spelling. If there's a close but not exact match (e.g. "Вася" vs "Василий", "Миша" vs "Михаил"), ask the user which form to use. If a completely new name appears, confirm it with the user.
 - **Subtopics** – distinct discussion threads (typically 4–8)
 - **Differing opinions** – where participants disagreed, with their positions
 - **Key takeaways** – consensus points and unresolved conclusions
@@ -52,7 +76,7 @@ Create `2026/events-reports/meetup-YYYY-MM-DD/report.md` following the exact str
 
 ## Step 4: Create the Hugo content page
 
-Create `landing-main/content/events/meetup-YYYY-MM-DD.md`. The file is **frontmatter only – no HTML, no Markdown body**. All content lives in structured YAML fields; the layout (`layouts/events/single.html`) renders them, and the OG image generator (`layouts/partials/og-image.html`) reads `topics` titles. Do not write a content body.
+Create `landing-main/content/events/meetup-YYYY-MM-DD.md`. The file is **frontmatter only – no HTML, no Markdown body**. Write it in full, as below; Step 4d then moves every detail key into the private store and leaves the teaser. The page renders the teaser and a paywall; with a session, `static/js/report-private.js` renders the details from the backend. The OG image is built from `cardTitle` and `cardDesc`. Do not write a content body.
 
 ### Frontmatter (YAML)
 ```yaml
@@ -100,7 +124,7 @@ Rules for the structured fields:
 - Set `wide: true` on at most one takeaway (typically the last) for the full-width card
 - Use « » (guillemets) for quotes and – (en-dash) in all strings, same as elsewhere
 - Optional `chat:` block and `chat: <thread-id>` on topics – see Step 4c
-- After creating the file, run `hugo --quiet` in `landing-main/` to confirm it builds cleanly
+- After creating the file, run `hugo --quiet` in `landing-main/` to confirm it builds cleanly (the YAML must parse – the details are checked after Step 4d)
 
 ## Step 4b: Audio player + timestamped transcript (when a recording exists)
 
@@ -123,8 +147,9 @@ step entirely if there's no audio to publish – the layout degrades gracefully 
    cp '<stem>.transcript.json' landing-main/static/audio/meetup-YYYY-MM-DD.transcript.json
    ```
    Keep only `{duration, segments}` (the `audio`/`text` keys are harmless but unused by
-   the player). Do **not** commit large media – only this JSON lives in the repo; the
-   `.opus` stays in Object Storage.
+   the player). This path is git-ignored: Step 4d moves the file into the private store,
+   and the player fetches it from `/api/reports/<slug>/transcript` with the session.
+   The `.opus` stays in Object Storage.
 
 3. **Set `audio:`** in the content page's frontmatter to the storage URL returned in the
    JSON's `audio` field (the same object the player streams).
@@ -135,8 +160,11 @@ step entirely if there's no audio to publish – the layout degrades gracefully 
    topic's opening idea, and use that segment's `t` (rounded to a whole second). Topics
    are in the same order as the discussion, so starts must increase monotonically.
 
-5. Run `hugo --quiet` and confirm the rendered page contains `data-audio-player` and one
-   `ap-chapter` per topic with a `start`.
+5. After Step 4d, confirm `<private>/events/<slug>.json` has `audio` and a `start` on each
+   topic, and `<private>/audio/<slug>.transcript.json` exists. Step 4d renames the audio URL
+   to an unguessable key: copy the object to the new name listed in
+   `<private>/audio-renames.tsv` (or upload it there directly) – ask the user before
+   touching the bucket.
 
 ## Step 4c: Link the meeting with the community chat
 
@@ -174,12 +202,13 @@ often say «я скину в чат», «вот фотки слайдов», «�
    local time (GMT+5) and ≈ minute of the recording per thread, which subtopic it
    belongs to, a table of photos with captions + message links, and bullet lists of
    messages as `[71568](https://t.me/teamleads_kz/71568) – Автор: суть`. Save photos
-   to `2026/events-reports/meetup-YYYY-MM-DD/photos/<id>-<slug>.jpg` and embed them
+   to `2026/events-reports/meetup-YYYY-MM-DD/photos/<id>-<slug>.jpg` (git-ignored; Step 4d moves it) and embed them
    as `![](photos/<id>-<slug>.jpg)`. Inside subtopic text, link the message inline
    where it is mentioned.
 
 5. **Site page:** copy the same photos to
-   `landing-main/static/images/events/meetup-YYYY-MM-DD/` and add a `chat:` block
+   `landing-main/static/images/events/meetup-YYYY-MM-DD/` (git-ignored; Step 4d moves them to
+   `<private>/files/<slug>/` and rewrites each `src` to `/api/reports/<slug>/files/<name>`) and add a `chat:` block
    (rendered by `layouts/partials/report/chat.html` as «Параллельно в чате», with a
    contents entry):
    ```yaml
@@ -203,14 +232,44 @@ often say «я скину в чат», «вот фотки слайдов», «�
    Message links are built from `site.Params.telegram` + `/<id>`. Thread `start`
    only seeks when the page has `audio:`.
 
-6. `hugo --quiet`, then check the built page has one `chat-photo` per photo, the
-   message links and the `topic-chat-link`s.
+6. After Step 4d, check the payload has one photo per file in `<private>/files/<slug>/`,
+   the message ids and the `chat:` refs on topics.
 
 Skip the step (no section, no `chat:`) when nothing relevant was posted.
 
+## Step 4d: Move the details behind the paywall
+
+From `landing-main/`:
+
+```bash
+node scripts/split-reports.mjs --only meetup-YYYY-MM-DD --dry-run   # review the plan
+node scripts/split-reports.mjs --only meetup-YYYY-MM-DD
+hugo --quiet                                                       # the teaser page builds
+node scripts/upload-reports.mjs --only meetup-YYYY-MM-DD --dry-run
+```
+
+The split leaves the teaser in `content/events/`, writes the payload, moves the transcript,
+the photos and the raw report into the private store, and renames the audio URL. Check that
+`git status` shows only the teaser page (and `data/`, other events' `answeredIn`) – no
+transcript, photos or report.
+
+The private store is a git checkout of the private repo
+[belyaevsa/teamleads-private](https://github.com/belyaevsa/teamleads-private). Loading into
+production is a commit and push there: its workflow (`.github/workflows/upload.yml`) uploads
+every meeting the push touched to the live backend. So **ask the user before pushing**, and
+only after the audio object exists under its new name:
+
+```bash
+cd "$TEAMLEADS_PRIVATE_DIR"     # /Users/sbelyaev/repos/teamleads-private
+git add -A && git commit -m "meetup-YYYY-MM-DD" && git push
+gh run watch -R belyaevsa/teamleads-private   # the upload run
+```
+
+Never commit any of these files to the public site repo.
+
 ## Step 5: Homepage and OG image (auto-generated)
 
-The homepage events grid and OG images are auto-generated by Hugo from frontmatter fields. No manual edits to `index.html` are needed. Just ensure the Hugo content page has correct `cardTitle`, `cardDesc`, and `tags` fields (see Step 4).
+The homepage events grid and OG images are auto-generated by Hugo from the teaser fields. No manual edits to `index.html` are needed. Just ensure the Hugo content page has correct `cardTitle`, `cardDesc`, and `tags` fields (see Step 4) – the OG card shows `cardTitle` and the `cardDesc` topics, never the paywalled details.
 
 ## Step 6: Extend the simulator deck
 
@@ -262,6 +321,7 @@ After creating both files and updating questions, present a summary:
 - Simulator scenarios added to the deck (ids + one-line each), or "none – no genuine dilemma"
 - Questions answered from previous meetings (if any)
 - New open questions added
-- Remind the user that OG image is auto-generated by Hugo at build time from topic headers
+- Paywall: the payload, transcript and photos are in the private store, the audio rename to copy (from `audio-renames.tsv`), and whether the upload to production is still to do
+- Remind the user that OG image is auto-generated by Hugo at build time from `cardTitle` and `cardDesc`
 
 Ask the user to review the files before committing.

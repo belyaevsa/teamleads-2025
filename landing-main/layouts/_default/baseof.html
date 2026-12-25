@@ -19,7 +19,7 @@
 
     <!-- SEO -->
     <link rel="canonical" href="{{ .Permalink }}">
-    <meta name="robots" content="{{ if eq .Kind "404" }}noindex, follow{{ else }}index, follow{{ end }}">
+    <meta name="robots" content="{{ if eq .Kind "404" }}noindex, follow{{ else if .Params.noindex }}noindex, nofollow{{ else }}index, follow{{ end }}">
     <meta name="author" content="Тимлид не кодит">
     <link rel="me" href="{{ .Site.Params.telegram }}">
 

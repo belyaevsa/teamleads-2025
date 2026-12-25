@@ -34,7 +34,7 @@ Telegram: [@teamleads_kz](https://t.me/teamleads_kz)
     ├── plan/              # Design, decisions, schedule
     ├── scripts/           # Recap pipeline: export → stats → LLM topics → upload
     ├── site/              # Hugo site: story page, personal recap Mini App, shared cards
-    └── events-reports/    # Raw meeting reports (markdown)
+    └── events-reports/    # README only – raw meeting reports live in the private store
 ```
 
 ## Testing
@@ -118,14 +118,34 @@ commands run, so copying the URL shares the exact command.
 
 ## Meeting reports
 
-Each community meeting produces:
+Meetup reports are **paywalled**. This repo is public, so it holds only the teaser of
+each meeting; the details live in a private store and are served by the backend to
+community members with a session.
 
-1. **Raw report** in `2026/events-reports/meetup-YYYY-MM-DD/report.md`
-2. **Hugo page** in `landing-main/content/events/meetup-YYYY-MM-DD.md` (HTML with CSS classes)
-3. **Homepage card** in `landing-main/layouts/index.html`
-4. **OG image** – auto-generated at build time via `layouts/partials/og-image.html`
+| What | Where |
+|------|-------|
+| Teaser (title, date, description, main topic, card, tags, open questions) | `landing-main/content/events/meetup-YYYY-MM-DD.md` – public, indexed |
+| Details (participants, topics, opinions, takeaways, chat, audio URL) | private store `events/<slug>.json` → `GET /api/reports/<slug>` |
+| Transcript, chat photos, raw `report.md` | private store `audio/`, `files/<slug>/`, `events-reports/<slug>/` |
 
-OG images use Hugo's `images.Text` filter to render topic headers on a light gradient background with Inter TTF fonts.
+The private store is `$TEAMLEADS_PRIVATE_DIR` (default `/Users/sbelyaev/repos/teamleads-private`),
+outside the repo: a checkout of the private repo
+[belyaevsa/teamleads-private](https://github.com/belyaevsa/teamleads-private), whose workflow
+loads every pushed change into the backend automatically. `landing-main/scripts/split-reports.mjs` moves the details out of a
+freshly written page (and renames its audio to an unguessable object key, listed in
+`audio-renames.tsv`); `landing-main/scripts/upload-reports.mjs` loads the store into the
+backend (`PUT /api/admin/reports/…`, `X-Api-Key`). The paths the details used to live at
+(`2026/events-reports/meetup-*/`, `static/audio/*.transcript.json`, `static/images/events/`)
+are git-ignored.
+
+On the page, `static/js/report-private.js` asks `/api/reports/<slug>` and renders the
+details with the session cookie, or keeps the paywall: «Получить доступ» opens
+@temlead_helper_bot, which checks chat membership and asks an admin; on approval the
+member gets a one-time link to `/access/#t=…` that opens a 2-day session.
+
+OG images are generated at build time via `layouts/partials/og-image.html` from `cardTitle`
+and `cardDesc` (Hugo's `images.Text` on a light gradient, Inter TTF fonts) – never from the
+paywalled topics. `/process-meetup` (`.claude/commands/process-meetup.md`) runs the whole flow.
 
 ## 2025 year-in-review
 

@@ -1914,6 +1914,46 @@ button.topic-node:hover {
     margin-bottom: 0;
 }
 
+/* Paywalled details (static/js/report-private.js) */
+.report-paywall {
+    padding: var(--space-xl);
+    background: var(--gray-50);
+    border-radius: var(--radius-xl);
+    border: 1px solid var(--gray-100);
+    border-left: 4px solid var(--primary);
+    margin-bottom: var(--space-3xl);
+}
+
+.report-paywall h2 {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.report-paywall-lead {
+    font-size: 1.05rem;
+    color: var(--gray-700);
+    line-height: 1.6;
+}
+
+.report-paywall-how {
+    color: var(--gray-600);
+    line-height: 1.6;
+    margin-bottom: var(--space-lg);
+}
+
+.report-paywall-status {
+    margin-top: var(--space-md);
+    color: var(--gray-600);
+}
+
+.access-page {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: var(--space-3xl) 0;
+}
+
+.access-page .report-paywall-btn[hidden] { display: none; }
+
 /* Bottom nav */
 .report-bottom-nav {
     display: flex;

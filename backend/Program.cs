@@ -95,6 +95,16 @@ builder.Services.AddRateLimiter(o =>
             partitionKey: ClientFingerprint.ClientIp(http),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
+    o.AddPolicy(Policies.ReportRead, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ClientFingerprint.ClientIp(http),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
+    o.AddPolicy(Policies.AccessRedeem, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ClientFingerprint.ClientIp(http),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+
     o.AddPolicy("paste_post", http =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: ClientFingerprint.ClientIp(http),
@@ -175,6 +185,11 @@ builder.Services.AddHostedService<VoiceTranscriptionWorker>();
 builder.Services.AddSingleton(Options.Create(RecapOptions.FromConfiguration(builder.Configuration)));
 builder.Services.AddScoped<RecapService>();
 
+// ── Paywalled meetup reports ────────────────────────────────────────────────
+// ACCESS_SITE_URL (default https://teamleads.kz): where the one-time link points.
+builder.Services.AddSingleton(Options.Create(TeamleadsBackend.Access.AccessOptions.FromConfiguration(builder.Configuration)));
+builder.Services.AddScoped<TeamleadsBackend.Access.AccessService>();
+
 // ── Agent challenges ────────────────────────────────────────────────────────
 // CHALLENGE_PACK_URL (default https://teamleads.kz/challenges): where the built packs are served.
 builder.Services.AddSingleton(ChallengeOptions.FromConfiguration(builder.Configuration));
@@ -211,6 +226,7 @@ api.MapPastes();
 api.MapSim();
 api.MapRecaps();
 api.MapChallenges();
+api.MapReports();
 
 // Paste viewing pages at clean /p/{id} URLs.
 PasteEndpoints.MapPastePage(app);

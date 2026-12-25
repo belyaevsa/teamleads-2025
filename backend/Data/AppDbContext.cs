@@ -24,6 +24,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ChallengeAssignment> ChallengeAssignments => Set<ChallengeAssignment>();
     public DbSet<ChallengeSubmission> ChallengeSubmissions => Set<ChallengeSubmission>();
     public DbSet<ChallengeProfile> ChallengeProfiles => Set<ChallengeProfile>();
+    public DbSet<Report> Reports => Set<Report>();
+    public DbSet<ReportFile> ReportFiles => Set<ReportFile>();
+    public DbSet<AccessRequest> AccessRequests => Set<AccessRequest>();
+    public DbSet<AccessLinkToken> AccessLinkTokens => Set<AccessLinkToken>();
+    public DbSet<AccessSession> AccessSessions => Set<AccessSession>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -231,6 +236,48 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(64);
             e.Property(x => x.Value).HasMaxLength(2000).IsRequired();
+        });
+
+        // ── paywalled meetup reports ────────────────────────────────────────
+        b.Entity<Report>(e =>
+        {
+            e.HasKey(x => x.Slug);
+            e.Property(x => x.Slug).HasMaxLength(80).ValueGeneratedNever();
+            e.Property(x => x.Payload).HasColumnType("jsonb").IsRequired();
+            e.Property(x => x.Transcript).HasColumnType("jsonb");
+        });
+
+        b.Entity<ReportFile>(e =>
+        {
+            e.HasKey(x => new { x.Slug, x.Name });
+            e.Property(x => x.Slug).HasMaxLength(80);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.Property(x => x.ContentType).HasMaxLength(32).IsRequired();
+            e.Property(x => x.Bytes).IsRequired();
+        });
+
+        b.Entity<AccessRequest>(e =>
+        {
+            e.Property(x => x.PublicId).HasMaxLength(12).IsRequired();
+            e.HasIndex(x => x.PublicId).IsUnique();
+            e.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
+            e.Property(x => x.Status).HasMaxLength(16).IsRequired();
+            e.HasIndex(x => new { x.UserTgId, x.Status });
+        });
+
+        b.Entity<AccessLinkToken>(e =>
+        {
+            e.HasKey(x => x.TokenHash);
+            e.Property(x => x.TokenHash).HasMaxLength(64).ValueGeneratedNever();
+            e.HasIndex(x => x.ExpiresAt);
+        });
+
+        b.Entity<AccessSession>(e =>
+        {
+            e.HasKey(x => x.TokenHash);
+            e.Property(x => x.TokenHash).HasMaxLength(64).ValueGeneratedNever();
+            e.HasIndex(x => x.ExpiresAt);
+            e.HasIndex(x => x.UserTgId);
         });
     }
 }

@@ -21,3 +21,9 @@ backend.Tests/bin/
 # NuGet cache written by the containerized CI test run (NUGET_PACKAGES=/src/.nuget).
 # Kept inside the workspace so it survives between runs on the self-hosted runner.
 /.nuget/
+
+# Meetup details are paywalled and live in the private store (TEAMLEADS_PRIVATE_DIR,
+# see landing-main/scripts/split-reports.mjs): never commit them back to this public repo.
+/2026/events-reports/meetup-*/
+/landing-main/static/audio/*.transcript.json
+/landing-main/static/images/events/

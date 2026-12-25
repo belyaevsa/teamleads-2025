@@ -84,6 +84,11 @@ public sealed class TestHost : IDisposable
         new(Db, Chat, outbox ?? NewOutbox(), Settings, Options.Create(TgOptions),
             NullLogger<AnonService>.Instance);
 
+    public TeamleadsBackend.Access.AccessService Access(Outbox? outbox = null) =>
+        new(Db, Chat, outbox ?? NewOutbox(), Settings, Telegram,
+            Options.Create(new TeamleadsBackend.Access.AccessOptions { SiteUrl = "https://teamleads.kz" }),
+            NullLogger<TeamleadsBackend.Access.AccessService>.Instance);
+
     public DilemmaService Dilemmas(string archiveJson) =>
         new(Db, Archive(archiveJson), Chat, Settings, Votes(archiveJson), Options.Create(TgOptions),
             NullLogger<DilemmaService>.Instance);

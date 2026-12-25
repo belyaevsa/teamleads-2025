@@ -1,6 +1,5 @@
 {{ define "main" }}
 {{- $months := dict "1" "января" "2" "февраля" "3" "марта" "4" "апреля" "5" "мая" "6" "июня" "7" "июля" "8" "августа" "9" "сентября" "10" "октября" "11" "ноября" "12" "декабря" -}}
-{{- $accentPalette := slice "#00AFCA" "#FEC50C" "#8B5CF6" "#F59E0B" "#10B981" "#EF4444" -}}
 <section class="report-hero">
     <div class="container">
         <a href="/events/" class="report-back">
@@ -32,125 +31,37 @@
     <div class="container">
         <div class="report-layout">
 
-            {{- $showToc := or .Params.participants .Params.topics .Params.opinions .Params.takeaways .Params.nextQuestions -}}
-            {{- if $showToc }}
+            {{- /* Details (topics, chat, participants, opinions, takeaways, recording) are
+                   paywalled: they are not in this repo and not in the built page. With a
+                   session, static/js/report-private.js loads them from /api/reports/<slug>
+                   and renders them into [data-rp-content]; the TOC entries it adds go before
+                   the public «Что обсудим дальше». */ -}}
             <details class="report-toc" data-report-toc open>
                 <summary class="report-toc-title">Содержание</summary>
-                <ol>
-                    {{- with .Params.audio }}<li><a href="#listen">Слушать запись</a></li>{{- end }}
-                    {{- with .Params.topics }}<li><a href="#topics">Подтемы</a></li>{{- end }}
-                    {{- with .Params.chat }}<li><a href="#chat">Параллельно в чате</a></li>{{- end }}
-                    {{- with .Params.participants }}<li><a href="#participants">Участники</a></li>{{- end }}
-                    {{- with .Params.opinions }}<li><a href="#opinions">Различные мнения</a></li>{{- end }}
-                    {{- with .Params.takeaways }}<li><a href="#takeaways">Основные выводы</a></li>{{- end }}
+                <ol data-rp-toc>
+                    <li data-rp-toc-gate><a href="#details">Подробности встречи</a></li>
                     {{- with .Params.nextQuestions }}<li><a href="#next">Что обсудим дальше</a></li>{{- end }}
                 </ol>
             </details>
-            {{- end }}
 
             <div class="report-container">
 
-                {{- with .Params.audio }}
-                {{ partial "report/audio-player.html" $ }}
-                {{- end }}
-
-                {{ with .Params.topics }}
-                <div class="report-topics" id="topics">
-                    <h2>Подтемы и их суть</h2>
-                    <ol class="topics-timeline{{ if $.Params.audio }} has-audio{{ end }}">
-                        {{ range $i, $t := . }}
-                        {{- $tc := index $accentPalette (mod $i (len $accentPalette)) -}}
-                        {{- $seek := and $.Params.audio (ne $t.start nil) -}}
-                        <li class="topic-block" id="topic-{{ add $i 1 }}" style="--topic-c: {{ $tc }}">
-                            <div class="topic-rail">
-                                {{- if $seek }}
-                                <button type="button" class="topic-node is-seek" data-ap-seek="{{ $t.start }}"
-                                        aria-label="Слушать тему «{{ $t.title }}» с отметки {{ $t.start }}" title="Слушать с этого момента">{{ add $i 1 }}</button>
-                                <span class="topic-time" aria-hidden="true">▶&nbsp;<span data-ap-fmt="{{ $t.start }}">{{ $t.start }}</span></span>
-                                {{- else }}
-                                <span class="topic-node" aria-hidden="true">{{ add $i 1 }}</span>
-                                {{- end }}
-                            </div>
-                            <div class="topic-body">
-                                <h3>{{ $t.title }}</h3>
-                                <p>{{ $t.body }}</p>
-                                {{- with $t.chat }}
-                                {{- $ref := . }}
-                                {{- range where ($.Params.chat.threads | default slice) "id" $ref }}
-                                <a class="topic-chat-link" href="#chat-{{ $ref }}">↓ В чате: {{ .title }}</a>
-                                {{- end }}
-                                {{- end }}
-                            </div>
-                        </li>
-                        {{ end }}
-                    </ol>
-                </div>
-                {{ end }}
-
-                {{ partial "report/chat.html" . }}
-
-                {{ with .Params.participants }}
-                <div class="report-participants" id="participants">
-                    <h2>Участники</h2>
-                    <div class="participants-grid">
-                        {{ range . }}
-                        {{- $parts := split .name " " -}}
-                        {{- $ini := upper (substr (index $parts 0) 0 1) -}}
-                        {{- if gt (len $parts) 1 -}}{{- $ini = printf "%s%s" $ini (upper (substr (index $parts 1) 0 1)) -}}{{- end -}}
-                        {{- $av := index $accentPalette (mod (len .name) (len $accentPalette)) -}}
-                        <div class="participant">
-                            <span class="participant-avatar" style="--pa: {{ $av }}" aria-hidden="true">{{ $ini }}</span>
-                            <div class="participant-info">
-                                <strong>{{ .name }}</strong>
-                                {{ with .role }}<span>{{ . }}</span>{{ end }}
-                            </div>
-                        </div>
-                        {{ end }}
+                <div class="report-private" id="details" data-report-private
+                     data-slug="{{ .File.ContentBaseName }}"
+                     data-chat-base="{{ strings.TrimSuffix "/" site.Params.telegram }}"
+                     data-player-src="{{ "js/audio-player.js" | relURL }}">
+                    <div class="report-paywall" data-rp-gate>
+                        <h2>Подробности встречи</h2>
+                        <p class="report-paywall-lead">Подробности встречи – темы, мнения, выводы и запись – доступны участникам сообщества.</p>
+                        <p class="report-paywall-how">Бот проверит, что вы состоите в чате сообщества, админ одобрит запрос, и вам придет одноразовая ссылка. Доступ открывается на 2 дня.</p>
+                        <a class="btn btn-primary report-paywall-btn" data-rp-request
+                           href="https://t.me/temlead_helper_bot?start=access" target="_blank" rel="noopener">Получить доступ</a>
+                        <p class="report-paywall-status" data-rp-status role="status" hidden></p>
                     </div>
+                    <div data-rp-content></div>
                 </div>
-                {{ end }}
 
-                {{ with .Params.opinions }}
-                <div class="report-opinions" id="opinions">
-                    <h2>Различные мнения</h2>
-                    <div class="opinions-table-wrap">
-                        <table class="opinions-table">
-                            <thead>
-                                <tr>
-                                    <th>Вопрос</th>
-                                    {{ range .columns }}<th>{{ . }}</th>{{ end }}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {{ $cols := .columns }}
-                                {{ range .rows }}
-                                <tr>
-                                    <td data-label="Вопрос"><strong>{{ .question }}</strong></td>
-                                    {{ range $j, $v := .values }}<td data-label="{{ index $cols $j }}">{{ $v }}</td>{{ end }}
-                                </tr>
-                                {{ end }}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                {{ end }}
-
-                {{ with .Params.takeaways }}
-                <div class="report-takeaways" id="takeaways">
-                    <h2>Основные выводы</h2>
-                    <div class="takeaways-grid">
-                        {{ range . }}
-                        {{- $accent := .accent | default (index $accentPalette (mod (len .title) (len $accentPalette))) -}}
-                        <div class="takeaway{{ if .wide }} takeaway-wide{{ end }}" style="--takeaway-accent: {{ $accent }};">
-                            <h3>{{ .title }}</h3>
-                            <p>{{ .body }}</p>
-                        </div>
-                        {{ end }}
-                    </div>
-                </div>
-                {{ end }}
-
-                {{ .Content }}
+                {{ partial "report/audio-player-shell.html" . }}
 
                 {{ with .Params.nextQuestions }}
                 <div class="report-next" id="next">
@@ -188,9 +99,7 @@
 {{ end }}
 
 {{ define "scripts" }}
-{{- with .Params.audio }}
-<script src="{{ "js/audio-player.js" | relURL }}" defer></script>
-{{- end }}
+<script src="{{ "js/report-private.js" | relURL }}" defer></script>
 {{ end }}
 
 {{ define "structured-data" }}
@@ -216,16 +125,6 @@
     },
     "url": "{{ .Permalink }}",
     "inLanguage": "ru"
-    {{- with .Params.participants }},
-    "attendee": [
-        {{- range $i, $p := . }}{{ if $i }},{{ end }}
-        {
-            "@type": "Person",
-            "name": "{{ $p.name }}"
-        }
-        {{- end }}
-    ]
-    {{- end }}
 }
 </script>
 {{ end }}

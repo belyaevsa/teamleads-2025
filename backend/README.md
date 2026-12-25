@@ -228,6 +228,16 @@ break that only appears in a real build – minification is its own rendering pa
 | GET    | `/api/recap/shared/{shareId}` | public | only the cards the owner made public; never a telegram id |
 | GET    | `/api/recap/card/{cardId}` | public | `{ year, type, firstName, archetype, data }` for one public card; the same 404 for private and unknown |
 | GET    | `/api/recap/r/{id}` | public | link-preview HTML (OG tags); a share id redirects to `RECAP_SITE_URL/r/#id`, a card id to `RECAP_SITE_URL/r/#c=id` |
+| POST   | `/api/access/redeem` | one-time token⁶ | `{ token }` → 204 + `tl_access` cookie (HttpOnly, Secure, `Path=/api/`, 2 days); 401 if unknown, used or expired |
+| GET    | `/api/access/me`     | cookie      | `{ active, expiresAt }` |
+| POST   | `/api/access/logout` | cookie      | ends the session server-side → 204 |
+| GET    | `/api/reports/{slug}` | cookie⁶    | the paywalled payload of one meetup; 401 without a live session |
+| GET    | `/api/reports/{slug}/transcript` | cookie⁶ | `{ duration, segments }` for the audio player |
+| GET    | `/api/reports/{slug}/files/{name}` | cookie⁶ | a chat photo (jpeg, png, webp) |
+| GET    | `/api/admin/reports` | `X-Api-Key` | `[{ slug, updatedAt, transcript }]` |
+| PUT    | `/api/admin/reports/{slug}` | `X-Api-Key` | `{ payload: {…}, transcript: {…}\|null }` → 204, upsert |
+| PUT    | `/api/admin/reports/{slug}/files/{name}` | `X-Api-Key` | raw image body, ≤ 10 MB → 204 |
+| DELETE | `/api/admin/reports/{slug}` | `X-Api-Key` | the payload and its files |
 | GET    | `/api/settings`      | `X-Api-Key` | runtime tunables with their effective value and source |
 | PUT    | `/api/settings/{key}`| `X-Api-Key` | change one (validated against the catalog) |
 
@@ -257,11 +267,47 @@ toggles up to ten cards in one session. `/itogi off` deletes the member's recap,
 and link tokens, and drops them from other people's «Твои люди» at read time; `/itogi on`
 lets the next upload bring them back.
 
+⁶ See «Paywalled meetup reports» below. Every response is `Cache-Control: private, no-store`
+and `X-Robots-Tag: noindex`; reads are limited to 60/min/IP, redeem and logout to 10/min/IP.
+
 Every id that leaves the server is random (`RandomNumberGenerator`) and carries no telegram
 id, count or archetype: the share id (10 chars) names "all my public cards", each card id
 (12 chars, `RecapCards` table, primary key = global uniqueness) names one card. Every
 shareable card type gets an id on first upload and keeps it on re-upload; «Твои люди» has
 none – it can never be shared.
+
+## Paywalled meetup reports
+
+The site repository is public, so the detail of a meeting – participants, topics, opinions,
+takeaways, chat threads, the audio URL, the transcript and chat photos – is not in it. A
+meetup page on teamleads.kz shows a teaser (title, date, general description, open questions);
+the rest is uploaded here (`PUT /api/admin/reports/{slug}`, `landing-main/scripts/upload-reports.mjs`)
+and handed only to a browser with a live session.
+
+How a member gets one:
+
+1. `/access` in a DM with the bot (the page's «Получить доступ» button deep-links to
+   `/start access`; in a group, `/access` answers with a button to the DM).
+2. The bot checks membership in `tg.community_chat_id` with `getChatMember`, every time, no
+   cache. Non-members are refused before an admin hears about it; one pending request per person.
+3. A card with ✅ Одобрить / 🚫 Отклонить goes to the admin chat through the outbox.
+4. ✅ issues a one-time link `ACCESS_SITE_URL/access/#t=<token>` (32 random bytes, only the
+   SHA-256 stored in `AccessLinkTokens`, valid 30 minutes) and DMs it **directly from the
+   webhook**, not through the outbox: outbox rows keep the message text, and a link sitting
+   there in plain text would undo the hashing. If the DM fails (the member blocked the bot), the
+   token is deleted and the request stays pending.
+5. The site posts the token to `/api/access/redeem`. The row is deleted in the same
+   `SaveChanges` that creates the session, so the link works once even when opened twice at
+   the same moment. The session is another random token, hashed in `AccessSessions`, in an
+   HttpOnly cookie for 2 days. Then the member asks again.
+
+The token travels in the URL fragment, so it never reaches an access log, and a link
+preview (which does not run JavaScript) cannot spend it. Logs carry request ids and
+outcomes, never telegram ids, names or tokens.
+
+Code: `Access/AccessService.cs`, `Endpoints/ReportEndpoints.cs`, `Data/ReportAccess.cs`, the
+`/access` branch and `access:` callbacks in `Endpoints/TelegramWebhookEndpoints.cs`.
+Tests: `backend.Tests/AccessTests.cs`.
 
 ## Anonymous requests
 
@@ -436,6 +482,8 @@ Double-underscore maps to nested keys. See `backend.env.example`.
 | `TG_WEBHOOK_SECRET`          | no¹ | webhook path suffix + secret-token header |
 | `TG_ADMIN_CHAT_ID`           | no¹ | private admin chat that receives moderation cards |
 | `TG_COMMUNITY_CHAT_ID`       | no¹ | main chat where approved questions are published |
+| `ACCESS_SITE_URL`            | no  | where the one-time report link points; default `https://teamleads.kz` |
+| `ACCESS_COOKIE_INSECURE`     | no  | `true` drops `Secure` from the session cookie – local plain-http dev only |
 | `OPENROUTER_API_KEY`         | no  | voice transcription; empty → `/paste` on a voice says it is off |
 
 ¹ Required together for anonymous requests. With any of them missing the feature degrades
